@@ -1,0 +1,320 @@
+export const loveStoryVertexShader = `
+uniform float uTime;
+uniform float uRevealProgress;
+uniform float uOfferProgress;
+uniform float uManOfferProgress;
+uniform float uWomanReachProgress;
+uniform float uContactProgress;
+uniform float uWaveProgress;
+uniform float uDissolveProgress;
+uniform float uFreeze;
+uniform float uAlpha;
+uniform float uPixelRatio;
+
+attribute vec3 aPositionInitial;
+attribute vec3 aPositionRest;
+attribute vec3 aPositionTouch;
+attribute float aPartType;    // 0: Rose, 1: Stem, 2: Hand, 3.0: Man Body, 3.5: Man Arm, 4.0: Woman Gown/Body, 4.5: Woman Arm, 5: Ambient
+attribute float aRevealOrder; // 0.0 to 1.0
+attribute float aSize;
+attribute float aColorT;
+attribute float aRandom;
+
+varying float vPartType;
+varying float vColorT;
+varying float vRandom;
+varying float vAlpha;
+varying float vWaveIntensity;
+
+// Simplex Noise 3D
+vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+vec4 permute(vec4 x) { return mod289(((x*34.0)+1.0)*x); }
+vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+
+float snoise(vec3 v) {
+  const vec2 C = vec2(1.0/6.0, 1.0/3.0);
+  const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+  vec3 i  = floor(v + dot(v, C.yyy));
+  vec3 x0 = v - i + dot(i, C.xxx);
+  vec3 g = step(x0.yzx, x0.xyz);
+  vec3 l = 1.0 - g;
+  vec3 i1 = min(g.xyz, l.zxy);
+  vec3 i2 = max(g.xyz, l.zxy);
+  vec3 x1 = x0 - i1 + C.xxx;
+  vec3 x2 = x0 - i2 + C.yyy;
+  vec3 x3 = x0 - D.yyy;
+  i = mod289(i);
+  vec4 p = permute(permute(permute(
+             i.z + vec4(0.0, i1.z, i2.z, 1.0))
+           + i.y + vec4(0.0, i1.y, i2.y, 1.0))
+           + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+  float n_ = 0.142857142857;
+  vec3 ns = n_ * D.wyz - D.xzx;
+  vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+  vec4 x_ = floor(j * ns.z);
+  vec4 y_ = floor(j - 7.0 * x_);
+  vec4 x = x_ *ns.x + ns.yyyy;
+  vec4 y = y_ *ns.x + ns.yyyy;
+  vec4 h = 1.0 - abs(x) - abs(y);
+  vec4 b0 = vec4(x.xy, y.xy);
+  vec4 b1 = vec4(x.zw, y.zw);
+  vec4 s0 = floor(b0)*2.0 + 1.0;
+  vec4 s1 = floor(b1)*2.0 + 1.0;
+  vec4 sh = -step(h, vec4(0.0));
+  vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy;
+  vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww;
+  vec3 p0 = vec3(a0.xy, h.x);
+  vec3 p1 = vec3(a0.zw, h.y);
+  vec3 p2 = vec3(a1.xy, h.z);
+  vec3 p3 = vec3(a1.zw, h.w);
+  vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2, p2), dot(p3,p3)));
+  p0 *= norm.x;
+  p1 *= norm.y;
+  p2 *= norm.z;
+  p3 *= norm.w;
+  vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+  m = m * m;
+  return 42.0 * dot(m*m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
+}
+
+vec3 curlNoise(vec3 p) {
+  const float e = 0.08;
+  float n1 = snoise(vec3(p.x, p.y + e, p.z));
+  float n2 = snoise(vec3(p.x, p.y - e, p.z));
+  float n3 = snoise(vec3(p.x, p.y, p.z + e));
+  float n4 = snoise(vec3(p.x, p.y, p.z - e));
+  float n5 = snoise(vec3(p.x + e, p.y, p.z));
+  float n6 = snoise(vec3(p.x - e, p.y, p.z));
+  float x = (n3 - n4) - (n1 - n2);
+  float y = (n5 - n6) - (n3 - n4);
+  float z = (n1 - n2) - (n5 - n6);
+  return normalize(vec3(x, y, z));
+}
+
+void main() {
+  vPartType = aPartType;
+  vColorT = aColorT;
+  vRandom = aRandom;
+
+  float effectiveTime = (uFreeze > 0.5) ? 0.0 : uTime;
+
+  // 1. Calculate Target Pose based on Offering/Touching Progress
+  vec3 targetPose = aPositionTouch;
+  if (aPartType <= 2.5 || abs(aPartType - 3.5) < 0.2) {
+    // Rose blossom (0), stem (1), hand (2), or man arm (3.5)
+    float p = max(uOfferProgress, uManOfferProgress);
+    targetPose = mix(aPositionRest, aPositionTouch, smoothstep(0.0, 1.0, p));
+  } else if (abs(aPartType - 4.5) < 0.2) {
+    // Woman reaching arm & 5-finger hand (4.5)
+    float p = max(uOfferProgress, uWomanReachProgress);
+    targetPose = mix(aPositionRest, aPositionTouch, smoothstep(0.0, 1.0, p));
+    // Final contact closure: only the index fingertip closes the 18px gap to touch petal!
+    if (uContactProgress > 0.001) {
+      vec3 contactPt = vec3(-0.0192, 1.573, 0.022);
+      float tipDist = length(targetPose.xy - contactPt.xy);
+      float tipT = smoothstep(0.12, 0.0, tipDist);
+      targetPose.x -= 0.073 * smoothstep(0.0, 1.0, uContactProgress) * tipT;
+    }
+  }
+
+  // 2. Sequential Materialization (From cosmic scatter to target pose)
+  float revealDelta = uRevealProgress - aRevealOrder;
+  float formProgress = smoothstep(0.0, 0.08, revealDelta);
+
+  vec3 pos = mix(aPositionInitial, targetPose, formProgress);
+
+  // Organic swirl turbulence during materialization
+  if (formProgress < 0.99 && formProgress > 0.01) {
+    vec3 curl = curlNoise(pos * 1.1 + vec3(effectiveTime * 0.15, aRandom * 2.0, 0.0));
+    pos += curl * ((1.0 - formProgress) * 0.28);
+  }
+
+  float particleAlpha = formProgress;
+
+  // 3. Subtle Living Breathing Harmonic Motion (when fully formed and not frozen)
+  if (formProgress >= 0.99 && uFreeze < 0.5 && uDissolveProgress < 0.01) {
+    vec2 breath = vec2(
+      sin(effectiveTime * 1.2 + targetPose.y * 2.5),
+      cos(effectiveTime * 1.4 + targetPose.x * 2.5)
+    ) * 0.0015;
+    pos.xy += breath;
+  }
+
+  // 4. Two Consecutive Waves: Leading Pulse & Following Pulse
+  // Originates precisely at contact point [-0.0192, 1.573, 0.022]
+  float waveIntensity = 0.0;
+  if (uWaveProgress > 0.001) {
+    vec3 contactPt = vec3(-0.0192, 1.573, 0.022);
+    float d = 0.0;
+    if (aPartType < 0.5) {
+      d = length(targetPose - contactPt) * 2.2;
+    } else if (aPartType < 1.5) {
+      d = 0.12 + length(targetPose - contactPt) * 1.6;
+    } else if (aPartType < 2.5) {
+      d = 0.35 + length(targetPose - vec3(-0.154, 1.262, 0.020)) * 1.5;
+    } else if (aPartType < 3.8) {
+      float armDist = length(targetPose - vec3(-0.35, 1.30, 0.05)) * 1.2;
+      float shoulderDist = 0.60 + length(targetPose - vec3(-0.68, 1.35, 0.12));
+      float torsoDist = 0.75 + length(targetPose - vec3(-0.68, 1.10, 0.0));
+      float legDist = 0.95 + max(0.0, 0.60 - targetPose.y) * 1.2;
+      d = 0.40 + min(armDist, min(shoulderDist, min(torsoDist, legDist)));
+    } else if (aPartType < 4.8) {
+      float handDist = length(targetPose - contactPt) * 1.1;
+      float armDist = 0.15 + length(targetPose - vec3(0.20, 1.60, 0.06));
+      float shoulderDist = 0.45 + length(targetPose - vec3(0.44, 1.65, 0.12));
+      float bodiceDist = 0.55 + length(targetPose - vec3(0.48, 1.40, 0.0));
+      float gownDist = 0.75 + max(0.0, 1.35 - targetPose.y) * 0.95;
+      d = min(handDist, min(armDist, min(shoulderDist, min(bodiceDist, gownDist))));
+    } else {
+      d = 0.6 + length(targetPose - contactPt) * 0.7;
+    }
+
+    float waveFront1 = uWaveProgress * 2.7;
+    float dist1 = abs(waveFront1 - d);
+    float pulse1 = (dist1 < 0.34) ? exp(-dist1 * dist1 * 28.0) : 0.0;
+
+    float waveFront2 = max(0.0, (uWaveProgress - 0.18) * 2.7);
+    float dist2 = abs(waveFront2 - d);
+    float pulse2 = (waveFront2 > 0.01 && dist2 < 0.34) ? exp(-dist2 * dist2 * 28.0) * 0.88 : 0.0;
+
+    float settle = 1.0 - smoothstep(0.82, 1.0, uWaveProgress);
+    float combinedWaves = (pulse1 + pulse2) * settle;
+
+    float contactBurst = 0.0;
+    if (uWaveProgress < 0.32 && d < 0.28) {
+      contactBurst = exp(-d * d * 40.0) * sin(uWaveProgress / 0.32 * 3.14159) * 0.75;
+    }
+
+    waveIntensity = min(1.0, combinedWaves + contactBurst);
+  }
+  vWaveIntensity = waveIntensity;
+
+  // 5. Dissolution into floating stardust
+  if (uDissolveProgress > 0.001) {
+    vec3 curl = curlNoise(pos * 0.85 + vec3(effectiveTime * 0.2, aRandom * 4.0, effectiveTime * 0.1));
+    float dist = pow(uDissolveProgress, 1.5);
+    pos += curl * (dist * 3.2);
+    pos.y += pow(uDissolveProgress, 1.3) * 0.6;
+    pos.z += (aRandom - 0.5) * pow(uDissolveProgress, 1.2) * 2.0;
+
+    particleAlpha *= (1.0 - smoothstep(0.15, 0.95, uDissolveProgress));
+  }
+
+  vAlpha = particleAlpha;
+
+  vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+  gl_Position = projectionMatrix * mvPosition;
+
+  // Point sizing: calibrated for razor-sharp stardust points and silky contour lines
+  bool isHand = (abs(aPartType - 2.0) < 0.2) || (abs(aPartType - 4.5) < 0.2);
+  bool isFlower = (aPartType < 0.5);
+  bool isStem = (abs(aPartType - 1.0) < 0.2);
+
+  float twinkle = (uFreeze > 0.5) ? 1.0 : (1.0 + 0.18 * sin(effectiveTime * 3.8 + aRandom * 6.28318));
+  float baseScale = isFlower ? 1.40 : (isHand ? 1.25 : (isStem ? 1.30 : 1.35));
+  float waveSizeBoost = 1.0 + vWaveIntensity * 0.35;
+
+  float pSize = aSize * baseScale * uPixelRatio * twinkle * (6.0 / -mvPosition.z) * waveSizeBoost;
+  gl_PointSize = clamp(pSize, 1.2, 7.5);
+}
+`;
+export const loveStoryFragmentShader = `
+uniform float uTime;
+uniform float uFreeze;
+uniform float uAlpha;
+uniform float uDissolveProgress;
+
+varying float vPartType;
+varying float vColorT;
+varying float vRandom;
+varying float vAlpha;
+varying float vWaveIntensity;
+
+void main() {
+  if (vAlpha <= 0.005) discard;
+
+  // Dual-component optical profile: brilliant starry core + soft atmospheric halo
+  vec2 coord = gl_PointCoord - vec2(0.5);
+  float dist = length(coord);
+  if (dist > 0.5) discard;
+
+  float halo = exp(-dist * dist * 14.0);
+  float core = exp(-dist * dist * 48.0) * 1.6;
+  float intensity = halo + core;
+
+  float effectiveTime = (uFreeze > 0.5) ? 0.0 : uTime;
+  float twinkle = (uFreeze > 0.5) ? 1.0 : (0.88 + 0.24 * sin(effectiveTime * 4.2 + vRandom * 6.28318));
+
+  vec3 color;
+
+  if (vPartType < 0.5) {
+    // -------------------------------------------------------------
+    // THE RED ROSE BLOSSOM (partType = 0) - PURE RED ONLY!
+    // G = 0, B = 0: ZERO yellow, ZERO white blowout!
+    // -------------------------------------------------------------
+    vec3 deepCrimson = vec3(0.72, 0.00, 0.01);
+    vec3 richRuby    = vec3(0.96, 0.00, 0.01);
+    vec3 radiantGlow = vec3(1.00, 0.03, 0.03);
+
+    color = mix(deepCrimson, richRuby, vColorT);
+    if (vColorT > 0.75) {
+      color = mix(color, radiantGlow, (vColorT - 0.75) / 0.25);
+    }
+  } else if (vPartType < 1.5) {
+    // -------------------------------------------------------------
+    // THE ROSE STEM, CALYX & LEAVES (partType = 1) - PURE GREEN ONLY!
+    // R = 0: ZERO yellow possible! Pure botanical emerald!
+    // -------------------------------------------------------------
+    vec3 deepForest    = vec3(0.02, 0.65, 0.15);
+    vec3 emerald       = vec3(0.04, 0.94, 0.25);
+    vec3 botanicalVein = vec3(0.12, 1.00, 0.40);
+
+    color = mix(deepForest, emerald, vColorT);
+    if (vColorT > 0.65) {
+      color = mix(color, botanicalVein, (vColorT - 0.65) / 0.35);
+    }
+  } else if (vPartType < 3.8) {
+    // -------------------------------------------------------------
+    // THE KNEELING PERSON (MAN), ARM & HAND (partType = 2.0, 3.0, 3.5)
+    // Dusty blush pink matching master reference
+    // -------------------------------------------------------------
+    vec3 dustyRose     = vec3(0.88, 0.44, 0.60);
+    vec3 softBlush     = vec3(0.98, 0.56, 0.72);
+    vec3 starHighlight = vec3(1.00, 0.86, 0.94);
+
+    color = mix(dustyRose, softBlush, vColorT);
+    if (vColorT > 0.80) {
+      color = mix(color, starHighlight, (vColorT - 0.80) / 0.20);
+    }
+  } else if (vPartType < 4.8) {
+    // -------------------------------------------------------------
+    // THE STANDING WOMAN & REACHING 5-FINGER ARM (partType = 4.0 or 4.5)
+    // Ethereal blush pink, sparkling gown stardust
+    // -------------------------------------------------------------
+    vec3 petalPink     = vec3(0.92, 0.48, 0.64);
+    vec3 etherealBlush = vec3(0.98, 0.60, 0.75);
+    vec3 starSparkle   = vec3(1.00, 0.88, 0.95);
+
+    color = mix(petalPink, etherealBlush, vColorT);
+    if (vColorT > 0.78) {
+      color = mix(color, starSparkle, (vColorT - 0.78) / 0.22);
+    }
+  } else {
+    // -------------------------------------------------------------
+    // AMBIENT COSMIC STARDUST (partType = 5.0)
+    // -------------------------------------------------------------
+    color = vec3(0.85, 0.55, 0.70);
+  }
+
+  // Wave luminance burst on contact
+  if (vWaveIntensity > 0.001) {
+    color += vec3(0.40, 0.35, 0.38) * vWaveIntensity;
+  }
+
+  float finalAlpha = vAlpha * uAlpha * min(1.0, intensity * 0.85) * twinkle;
+  gl_FragColor = vec4(color * intensity, finalAlpha);
+}
+`;
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6IkFBQUEsT0FBTyxNQUFNLHdCQUFtQzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7QUE4TmhELE9BQU8sTUFBTSwwQkFBcUMiLCJuYW1lcyI6W10sInNvdXJjZXMiOlsibG92ZVN0b3J5U2hhZGVycy5qcyJdLCJ2ZXJzaW9uIjozLCJzb3VyY2VzQ29udGVudCI6WyJleHBvcnQgY29uc3QgbG92ZVN0b3J5VmVydGV4U2hhZGVyID0gLyogZ2xzbCAqLyBgXG51bmlmb3JtIGZsb2F0IHVUaW1lO1xudW5pZm9ybSBmbG9hdCB1UmV2ZWFsUHJvZ3Jlc3M7XG51bmlmb3JtIGZsb2F0IHVPZmZlclByb2dyZXNzO1xudW5pZm9ybSBmbG9hdCB1TWFuT2ZmZXJQcm9ncmVzcztcbnVuaWZvcm0gZmxvYXQgdVdvbWFuUmVhY2hQcm9ncmVzcztcbnVuaWZvcm0gZmxvYXQgdUNvbnRhY3RQcm9ncmVzcztcbnVuaWZvcm0gZmxvYXQgdVdhdmVQcm9ncmVzcztcbnVuaWZvcm0gZmxvYXQgdURpc3NvbHZlUHJvZ3Jlc3M7XG51bmlmb3JtIGZsb2F0IHVGcmVlemU7XG51bmlmb3JtIGZsb2F0IHVBbHBoYTtcbnVuaWZvcm0gZmxvYXQgdVBpeGVsUmF0aW87XG5cbmF0dHJpYnV0ZSB2ZWMzIGFQb3NpdGlvbkluaXRpYWw7XG5hdHRyaWJ1dGUgdmVjMyBhUG9zaXRpb25SZXN0O1xuYXR0cmlidXRlIHZlYzMgYVBvc2l0aW9uVG91Y2g7XG5hdHRyaWJ1dGUgZmxvYXQgYVBhcnRUeXBlOyAgICAvLyAwOiBSb3NlLCAxOiBTdGVtLCAyOiBIYW5kLCAzLjA6IE1hbiBCb2R5LCAzLjU6IE1hbiBBcm0sIDQuMDogV29tYW4gR293bi9Cb2R5LCA0LjU6IFdvbWFuIEFybSwgNTogQW1iaWVudFxuYXR0cmlidXRlIGZsb2F0IGFSZXZlYWxPcmRlcjsgLy8gMC4wIHRvIDEuMFxuYXR0cmlidXRlIGZsb2F0IGFTaXplO1xuYXR0cmlidXRlIGZsb2F0IGFDb2xvclQ7XG5hdHRyaWJ1dGUgZmxvYXQgYVJhbmRvbTtcblxudmFyeWluZyBmbG9hdCB2UGFydFR5cGU7XG52YXJ5aW5nIGZsb2F0IHZDb2xvclQ7XG52YXJ5aW5nIGZsb2F0IHZSYW5kb207XG52YXJ5aW5nIGZsb2F0IHZBbHBoYTtcbnZhcnlpbmcgZmxvYXQgdldhdmVJbnRlbnNpdHk7XG5cbi8vIFNpbXBsZXggTm9pc2UgM0RcbnZlYzMgbW9kMjg5KHZlYzMgeCkgeyByZXR1cm4geCAtIGZsb29yKHggKiAoMS4wIC8gMjg5LjApKSAqIDI4OS4wOyB9XG52ZWM0IG1vZDI4OSh2ZWM0IHgpIHsgcmV0dXJuIHggLSBmbG9vcih4ICogKDEuMCAvIDI4OS4wKSkgKiAyODkuMDsgfVxudmVjNCBwZXJtdXRlKHZlYzQgeCkgeyByZXR1cm4gbW9kMjg5KCgoeCozNC4wKSsxLjApKngpOyB9XG52ZWM0IHRheWxvckludlNxcnQodmVjNCByKSB7IHJldHVybiAxLjc5Mjg0MjkxNDAwMTU5IC0gMC44NTM3MzQ3MjA5NTMxNCAqIHI7IH1cblxuZmxvYXQgc25vaXNlKHZlYzMgdikge1xuICBjb25zdCB2ZWMyIEMgPSB2ZWMyKDEuMC82LjAsIDEuMC8zLjApO1xuICBjb25zdCB2ZWM0IEQgPSB2ZWM0KDAuMCwgMC41LCAxLjAsIDIuMCk7XG4gIHZlYzMgaSAgPSBmbG9vcih2ICsgZG90KHYsIEMueXl5KSk7XG4gIHZlYzMgeDAgPSB2IC0gaSArIGRvdChpLCBDLnh4eCk7XG4gIHZlYzMgZyA9IHN0ZXAoeDAueXp4LCB4MC54eXopO1xuICB2ZWMzIGwgPSAxLjAgLSBnO1xuICB2ZWMzIGkxID0gbWluKGcueHl6LCBsLnp4eSk7XG4gIHZlYzMgaTIgPSBtYXgoZy54eXosIGwuenh5KTtcbiAgdmVjMyB4MSA9IHgwIC0gaTEgKyBDLnh4eDtcbiAgdmVjMyB4MiA9IHgwIC0gaTIgKyBDLnl5eTtcbiAgdmVjMyB4MyA9IHgwIC0gRC55eXk7XG4gIGkgPSBtb2QyODkoaSk7XG4gIHZlYzQgcCA9IHBlcm11dGUocGVybXV0ZShwZXJtdXRlKFxuICAgICAgICAgICAgIGkueiArIHZlYzQoMC4wLCBpMS56LCBpMi56LCAxLjApKVxuICAgICAgICAgICArIGkueSArIHZlYzQoMC4wLCBpMS55LCBpMi55LCAxLjApKVxuICAgICAgICAgICArIGkueCArIHZlYzQoMC4wLCBpMS54LCBpMi54LCAxLjApKTtcbiAgZmxvYXQgbl8gPSAwLjE0Mjg1NzE0Mjg1NztcbiAgdmVjMyBucyA9IG5fICogRC53eXogLSBELnh6eDtcbiAgdmVjNCBqID0gcCAtIDQ5LjAgKiBmbG9vcihwICogbnMueiAqIG5zLnopO1xuICB2ZWM0IHhfID0gZmxvb3IoaiAqIG5zLnopO1xuICB2ZWM0IHlfID0gZmxvb3IoaiAtIDcuMCAqIHhfKTtcbiAgdmVjNCB4ID0geF8gKm5zLnggKyBucy55eXl5O1xuICB2ZWM0IHkgPSB5XyAqbnMueCArIG5zLnl5eXk7XG4gIHZlYzQgaCA9IDEuMCAtIGFicyh4KSAtIGFicyh5KTtcbiAgdmVjNCBiMCA9IHZlYzQoeC54eSwgeS54eSk7XG4gIHZlYzQgYjEgPSB2ZWM0KHguencsIHkuencpO1xuICB2ZWM0IHMwID0gZmxvb3IoYjApKjIuMCArIDEuMDtcbiAgdmVjNCBzMSA9IGZsb29yKGIxKSoyLjAgKyAxLjA7XG4gIHZlYzQgc2ggPSAtc3RlcChoLCB2ZWM0KDAuMCkpO1xuICB2ZWM0IGEwID0gYjAueHp5dyArIHMwLnh6eXcqc2gueHh5eTtcbiAgdmVjNCBhMSA9IGIxLnh6eXcgKyBzMS54enl3KnNoLnp6d3c7XG4gIHZlYzMgcDAgPSB2ZWMzKGEwLnh5LCBoLngpO1xuICB2ZWMzIHAxID0gdmVjMyhhMC56dywgaC55KTtcbiAgdmVjMyBwMiA9IHZlYzMoYTEueHksIGgueik7XG4gIHZlYzMgcDMgPSB2ZWMzKGExLnp3LCBoLncpO1xuICB2ZWM0IG5vcm0gPSB0YXlsb3JJbnZTcXJ0KHZlYzQoZG90KHAwLHAwKSwgZG90KHAxLHAxKSwgZG90KHAyLCBwMiksIGRvdChwMyxwMykpKTtcbiAgcDAgKj0gbm9ybS54O1xuICBwMSAqPSBub3JtLnk7XG4gIHAyICo9IG5vcm0uejtcbiAgcDMgKj0gbm9ybS53O1xuICB2ZWM0IG0gPSBtYXgoMC42IC0gdmVjNChkb3QoeDAseDApLCBkb3QoeDEseDEpLCBkb3QoeDIseDIpLCBkb3QoeDMseDMpKSwgMC4wKTtcbiAgbSA9IG0gKiBtO1xuICByZXR1cm4gNDIuMCAqIGRvdChtKm0sIHZlYzQoZG90KHAwLHgwKSwgZG90KHAxLHgxKSwgZG90KHAyLHgyKSwgZG90KHAzLHgzKSkpO1xufVxuXG52ZWMzIGN1cmxOb2lzZSh2ZWMzIHApIHtcbiAgY29uc3QgZmxvYXQgZSA9IDAuMDg7XG4gIGZsb2F0IG4xID0gc25vaXNlKHZlYzMocC54LCBwLnkgKyBlLCBwLnopKTtcbiAgZmxvYXQgbjIgPSBzbm9pc2UodmVjMyhwLngsIHAueSAtIGUsIHAueikpO1xuICBmbG9hdCBuMyA9IHNub2lzZSh2ZWMzKHAueCwgcC55LCBwLnogKyBlKSk7XG4gIGZsb2F0IG40ID0gc25vaXNlKHZlYzMocC54LCBwLnksIHAueiAtIGUpKTtcbiAgZmxvYXQgbjUgPSBzbm9pc2UodmVjMyhwLnggKyBlLCBwLnksIHAueikpO1xuICBmbG9hdCBuNiA9IHNub2lzZSh2ZWMzKHAueCAtIGUsIHAueSwgcC56KSk7XG4gIGZsb2F0IHggPSAobjMgLSBuNCkgLSAobjEgLSBuMik7XG4gIGZsb2F0IHkgPSAobjUgLSBuNikgLSAobjMgLSBuNCk7XG4gIGZsb2F0IHogPSAobjEgLSBuMikgLSAobjUgLSBuNik7XG4gIHJldHVybiBub3JtYWxpemUodmVjMyh4LCB5LCB6KSk7XG59XG5cbnZvaWQgbWFpbigpIHtcbiAgdlBhcnRUeXBlID0gYVBhcnRUeXBlO1xuICB2Q29sb3JUID0gYUNvbG9yVDtcbiAgdlJhbmRvbSA9IGFSYW5kb207XG5cbiAgZmxvYXQgZWZmZWN0aXZlVGltZSA9ICh1RnJlZXplID4gMC41KSA/IDAuMCA6IHVUaW1lO1xuXG4gIC8vIDEuIENhbGN1bGF0ZSBUYXJnZXQgUG9zZSBiYXNlZCBvbiBPZmZlcmluZy9Ub3VjaGluZyBQcm9ncmVzc1xuICB2ZWMzIHRhcmdldFBvc2UgPSBhUG9zaXRpb25Ub3VjaDtcbiAgaWYgKGFQYXJ0VHlwZSA8PSAyLjUgfHwgYWJzKGFQYXJ0VHlwZSAtIDMuNSkgPCAwLjIpIHtcbiAgICAvLyBSb3NlIGJsb3Nzb20gKDApLCBzdGVtICgxKSwgaGFuZCAoMiksIG9yIG1hbiBhcm0gKDMuNSlcbiAgICBmbG9hdCBwID0gbWF4KHVPZmZlclByb2dyZXNzLCB1TWFuT2ZmZXJQcm9ncmVzcyk7XG4gICAgdGFyZ2V0UG9zZSA9IG1peChhUG9zaXRpb25SZXN0LCBhUG9zaXRpb25Ub3VjaCwgc21vb3Roc3RlcCgwLjAsIDEuMCwgcCkpO1xuICB9IGVsc2UgaWYgKGFicyhhUGFydFR5cGUgLSA0LjUpIDwgMC4yKSB7XG4gICAgLy8gV29tYW4gcmVhY2hpbmcgYXJtICYgNS1maW5nZXIgaGFuZCAoNC41KVxuICAgIGZsb2F0IHAgPSBtYXgodU9mZmVyUHJvZ3Jlc3MsIHVXb21hblJlYWNoUHJvZ3Jlc3MpO1xuICAgIHRhcmdldFBvc2UgPSBtaXgoYVBvc2l0aW9uUmVzdCwgYVBvc2l0aW9uVG91Y2gsIHNtb290aHN0ZXAoMC4wLCAxLjAsIHApKTtcbiAgICAvLyBGaW5hbCBjb250YWN0IGNsb3N1cmU6IG9ubHkgdGhlIGluZGV4IGZpbmdlcnRpcCBjbG9zZXMgdGhlIDE4cHggZ2FwIHRvIHRvdWNoIHBldGFsIVxuICAgIGlmICh1Q29udGFjdFByb2dyZXNzID4gMC4wMDEpIHtcbiAgICAgIHZlYzMgY29udGFjdFB0ID0gdmVjMygtMC4wMTkyLCAxLjU3MywgMC4wMjIpO1xuICAgICAgZmxvYXQgdGlwRGlzdCA9IGxlbmd0aCh0YXJnZXRQb3NlLnh5IC0gY29udGFjdFB0Lnh5KTtcbiAgICAgIGZsb2F0IHRpcFQgPSBzbW9vdGhzdGVwKDAuMTIsIDAuMCwgdGlwRGlzdCk7XG4gICAgICB0YXJnZXRQb3NlLnggLT0gMC4wNzMgKiBzbW9vdGhzdGVwKDAuMCwgMS4wLCB1Q29udGFjdFByb2dyZXNzKSAqIHRpcFQ7XG4gICAgfVxuICB9XG5cbiAgLy8gMi4gU2VxdWVudGlhbCBNYXRlcmlhbGl6YXRpb24gKEZyb20gY29zbWljIHNjYXR0ZXIgdG8gdGFyZ2V0IHBvc2UpXG4gIGZsb2F0IHJldmVhbERlbHRhID0gdVJldmVhbFByb2dyZXNzIC0gYVJldmVhbE9yZGVyO1xuICBmbG9hdCBmb3JtUHJvZ3Jlc3MgPSBzbW9vdGhzdGVwKDAuMCwgMC4wOCwgcmV2ZWFsRGVsdGEpO1xuXG4gIHZlYzMgcG9zID0gbWl4KGFQb3NpdGlvbkluaXRpYWwsIHRhcmdldFBvc2UsIGZvcm1Qcm9ncmVzcyk7XG5cbiAgLy8gT3JnYW5pYyBzd2lybCB0dXJidWxlbmNlIGR1cmluZyBtYXRlcmlhbGl6YXRpb25cbiAgaWYgKGZvcm1Qcm9ncmVzcyA8IDAuOTkgJiYgZm9ybVByb2dyZXNzID4gMC4wMSkge1xuICAgIHZlYzMgY3VybCA9IGN1cmxOb2lzZShwb3MgKiAxLjEgKyB2ZWMzKGVmZmVjdGl2ZVRpbWUgKiAwLjE1LCBhUmFuZG9tICogMi4wLCAwLjApKTtcbiAgICBwb3MgKz0gY3VybCAqICgoMS4wIC0gZm9ybVByb2dyZXNzKSAqIDAuMjgpO1xuICB9XG5cbiAgZmxvYXQgcGFydGljbGVBbHBoYSA9IGZvcm1Qcm9ncmVzcztcblxuICAvLyAzLiBTdWJ0bGUgTGl2aW5nIEJyZWF0aGluZyBIYXJtb25pYyBNb3Rpb24gKHdoZW4gZnVsbHkgZm9ybWVkIGFuZCBub3QgZnJvemVuKVxuICBpZiAoZm9ybVByb2dyZXNzID49IDAuOTkgJiYgdUZyZWV6ZSA8IDAuNSAmJiB1RGlzc29sdmVQcm9ncmVzcyA8IDAuMDEpIHtcbiAgICB2ZWMyIGJyZWF0aCA9IHZlYzIoXG4gICAgICBzaW4oZWZmZWN0aXZlVGltZSAqIDEuMiArIHRhcmdldFBvc2UueSAqIDIuNSksXG4gICAgICBjb3MoZWZmZWN0aXZlVGltZSAqIDEuNCArIHRhcmdldFBvc2UueCAqIDIuNSlcbiAgICApICogMC4wMDE1O1xuICAgIHBvcy54eSArPSBicmVhdGg7XG4gIH1cblxuICAvLyA0LiBUd28gQ29uc2VjdXRpdmUgV2F2ZXM6IExlYWRpbmcgUHVsc2UgJiBGb2xsb3dpbmcgUHVsc2VcbiAgLy8gT3JpZ2luYXRlcyBwcmVjaXNlbHkgYXQgY29udGFjdCBwb2ludCBbLTAuMDE5MiwgMS41NzMsIDAuMDIyXVxuICBmbG9hdCB3YXZlSW50ZW5zaXR5ID0gMC4wO1xuICBpZiAodVdhdmVQcm9ncmVzcyA+IDAuMDAxKSB7XG4gICAgdmVjMyBjb250YWN0UHQgPSB2ZWMzKC0wLjAxOTIsIDEuNTczLCAwLjAyMik7XG4gICAgZmxvYXQgZCA9IDAuMDtcbiAgICBpZiAoYVBhcnRUeXBlIDwgMC41KSB7XG4gICAgICBkID0gbGVuZ3RoKHRhcmdldFBvc2UgLSBjb250YWN0UHQpICogMi4yO1xuICAgIH0gZWxzZSBpZiAoYVBhcnRUeXBlIDwgMS41KSB7XG4gICAgICBkID0gMC4xMiArIGxlbmd0aCh0YXJnZXRQb3NlIC0gY29udGFjdFB0KSAqIDEuNjtcbiAgICB9IGVsc2UgaWYgKGFQYXJ0VHlwZSA8IDIuNSkge1xuICAgICAgZCA9IDAuMzUgKyBsZW5ndGgodGFyZ2V0UG9zZSAtIHZlYzMoLTAuMTU0LCAxLjI2MiwgMC4wMjApKSAqIDEuNTtcbiAgICB9IGVsc2UgaWYgKGFQYXJ0VHlwZSA8IDMuOCkge1xuICAgICAgZmxvYXQgYXJtRGlzdCA9IGxlbmd0aCh0YXJnZXRQb3NlIC0gdmVjMygtMC4zNSwgMS4zMCwgMC4wNSkpICogMS4yO1xuICAgICAgZmxvYXQgc2hvdWxkZXJEaXN0ID0gMC42MCArIGxlbmd0aCh0YXJnZXRQb3NlIC0gdmVjMygtMC42OCwgMS4zNSwgMC4xMikpO1xuICAgICAgZmxvYXQgdG9yc29EaXN0ID0gMC43NSArIGxlbmd0aCh0YXJnZXRQb3NlIC0gdmVjMygtMC42OCwgMS4xMCwgMC4wKSk7XG4gICAgICBmbG9hdCBsZWdEaXN0ID0gMC45NSArIG1heCgwLjAsIDAuNjAgLSB0YXJnZXRQb3NlLnkpICogMS4yO1xuICAgICAgZCA9IDAuNDAgKyBtaW4oYXJtRGlzdCwgbWluKHNob3VsZGVyRGlzdCwgbWluKHRvcnNvRGlzdCwgbGVnRGlzdCkpKTtcbiAgICB9IGVsc2UgaWYgKGFQYXJ0VHlwZSA8IDQuOCkge1xuICAgICAgZmxvYXQgaGFuZERpc3QgPSBsZW5ndGgodGFyZ2V0UG9zZSAtIGNvbnRhY3RQdCkgKiAxLjE7XG4gICAgICBmbG9hdCBhcm1EaXN0ID0gMC4xNSArIGxlbmd0aCh0YXJnZXRQb3NlIC0gdmVjMygwLjIwLCAxLjYwLCAwLjA2KSk7XG4gICAgICBmbG9hdCBzaG91bGRlckRpc3QgPSAwLjQ1ICsgbGVuZ3RoKHRhcmdldFBvc2UgLSB2ZWMzKDAuNDQsIDEuNjUsIDAuMTIpKTtcbiAgICAgIGZsb2F0IGJvZGljZURpc3QgPSAwLjU1ICsgbGVuZ3RoKHRhcmdldFBvc2UgLSB2ZWMzKDAuNDgsIDEuNDAsIDAuMCkpO1xuICAgICAgZmxvYXQgZ293bkRpc3QgPSAwLjc1ICsgbWF4KDAuMCwgMS4zNSAtIHRhcmdldFBvc2UueSkgKiAwLjk1O1xuICAgICAgZCA9IG1pbihoYW5kRGlzdCwgbWluKGFybURpc3QsIG1pbihzaG91bGRlckRpc3QsIG1pbihib2RpY2VEaXN0LCBnb3duRGlzdCkpKSk7XG4gICAgfSBlbHNlIHtcbiAgICAgIGQgPSAwLjYgKyBsZW5ndGgodGFyZ2V0UG9zZSAtIGNvbnRhY3RQdCkgKiAwLjc7XG4gICAgfVxuXG4gICAgZmxvYXQgd2F2ZUZyb250MSA9IHVXYXZlUHJvZ3Jlc3MgKiAyLjc7XG4gICAgZmxvYXQgZGlzdDEgPSBhYnMod2F2ZUZyb250MSAtIGQpO1xuICAgIGZsb2F0IHB1bHNlMSA9IChkaXN0MSA8IDAuMzQpID8gZXhwKC1kaXN0MSAqIGRpc3QxICogMjguMCkgOiAwLjA7XG5cbiAgICBmbG9hdCB3YXZlRnJvbnQyID0gbWF4KDAuMCwgKHVXYXZlUHJvZ3Jlc3MgLSAwLjE4KSAqIDIuNyk7XG4gICAgZmxvYXQgZGlzdDIgPSBhYnMod2F2ZUZyb250MiAtIGQpO1xuICAgIGZsb2F0IHB1bHNlMiA9ICh3YXZlRnJvbnQyID4gMC4wMSAmJiBkaXN0MiA8IDAuMzQpID8gZXhwKC1kaXN0MiAqIGRpc3QyICogMjguMCkgKiAwLjg4IDogMC4wO1xuXG4gICAgZmxvYXQgc2V0dGxlID0gMS4wIC0gc21vb3Roc3RlcCgwLjgyLCAxLjAsIHVXYXZlUHJvZ3Jlc3MpO1xuICAgIGZsb2F0IGNvbWJpbmVkV2F2ZXMgPSAocHVsc2UxICsgcHVsc2UyKSAqIHNldHRsZTtcblxuICAgIGZsb2F0IGNvbnRhY3RCdXJzdCA9IDAuMDtcbiAgICBpZiAodVdhdmVQcm9ncmVzcyA8IDAuMzIgJiYgZCA8IDAuMjgpIHtcbiAgICAgIGNvbnRhY3RCdXJzdCA9IGV4cCgtZCAqIGQgKiA0MC4wKSAqIHNpbih1V2F2ZVByb2dyZXNzIC8gMC4zMiAqIDMuMTQxNTkpICogMC43NTtcbiAgICB9XG5cbiAgICB3YXZlSW50ZW5zaXR5ID0gbWluKDEuMCwgY29tYmluZWRXYXZlcyArIGNvbnRhY3RCdXJzdCk7XG4gIH1cbiAgdldhdmVJbnRlbnNpdHkgPSB3YXZlSW50ZW5zaXR5O1xuXG4gIC8vIDUuIERpc3NvbHV0aW9uIGludG8gZmxvYXRpbmcgc3RhcmR1c3RcbiAgaWYgKHVEaXNzb2x2ZVByb2dyZXNzID4gMC4wMDEpIHtcbiAgICB2ZWMzIGN1cmwgPSBjdXJsTm9pc2UocG9zICogMC44NSArIHZlYzMoZWZmZWN0aXZlVGltZSAqIDAuMiwgYVJhbmRvbSAqIDQuMCwgZWZmZWN0aXZlVGltZSAqIDAuMSkpO1xuICAgIGZsb2F0IGRpc3QgPSBwb3codURpc3NvbHZlUHJvZ3Jlc3MsIDEuNSk7XG4gICAgcG9zICs9IGN1cmwgKiAoZGlzdCAqIDMuMik7XG4gICAgcG9zLnkgKz0gcG93KHVEaXNzb2x2ZVByb2dyZXNzLCAxLjMpICogMC42O1xuICAgIHBvcy56ICs9IChhUmFuZG9tIC0gMC41KSAqIHBvdyh1RGlzc29sdmVQcm9ncmVzcywgMS4yKSAqIDIuMDtcblxuICAgIHBhcnRpY2xlQWxwaGEgKj0gKDEuMCAtIHNtb290aHN0ZXAoMC4xNSwgMC45NSwgdURpc3NvbHZlUHJvZ3Jlc3MpKTtcbiAgfVxuXG4gIHZBbHBoYSA9IHBhcnRpY2xlQWxwaGE7XG5cbiAgdmVjNCBtdlBvc2l0aW9uID0gbW9kZWxWaWV3TWF0cml4ICogdmVjNChwb3MsIDEuMCk7XG4gIGdsX1Bvc2l0aW9uID0gcHJvamVjdGlvbk1hdHJpeCAqIG12UG9zaXRpb247XG5cbiAgLy8gUG9pbnQgc2l6aW5nOiBjYWxpYnJhdGVkIGZvciByYXpvci1zaGFycCBzdGFyZHVzdCBwb2ludHMgYW5kIHNpbGt5IGNvbnRvdXIgbGluZXNcbiAgYm9vbCBpc0hhbmQgPSAoYWJzKGFQYXJ0VHlwZSAtIDIuMCkgPCAwLjIpIHx8IChhYnMoYVBhcnRUeXBlIC0gNC41KSA8IDAuMik7XG4gIGJvb2wgaXNGbG93ZXIgPSAoYVBhcnRUeXBlIDwgMC41KTtcbiAgYm9vbCBpc1N0ZW0gPSAoYWJzKGFQYXJ0VHlwZSAtIDEuMCkgPCAwLjIpO1xuXG4gIGZsb2F0IHR3aW5rbGUgPSAodUZyZWV6ZSA+IDAuNSkgPyAxLjAgOiAoMS4wICsgMC4xOCAqIHNpbihlZmZlY3RpdmVUaW1lICogMy44ICsgYVJhbmRvbSAqIDYuMjgzMTgpKTtcbiAgZmxvYXQgYmFzZVNjYWxlID0gaXNGbG93ZXIgPyAxLjQwIDogKGlzSGFuZCA/IDEuMjUgOiAoaXNTdGVtID8gMS4zMCA6IDEuMzUpKTtcbiAgZmxvYXQgd2F2ZVNpemVCb29zdCA9IDEuMCArIHZXYXZlSW50ZW5zaXR5ICogMC4zNTtcblxuICBmbG9hdCBwU2l6ZSA9IGFTaXplICogYmFzZVNjYWxlICogdVBpeGVsUmF0aW8gKiB0d2lua2xlICogKDYuMCAvIC1tdlBvc2l0aW9uLnopICogd2F2ZVNpemVCb29zdDtcbiAgZ2xfUG9pbnRTaXplID0gY2xhbXAocFNpemUsIDEuMiwgNy41KTtcbn1cbmA7XG5cbmV4cG9ydCBjb25zdCBsb3ZlU3RvcnlGcmFnbWVudFNoYWRlciA9IC8qIGdsc2wgKi8gYFxudW5pZm9ybSBmbG9hdCB1VGltZTtcbnVuaWZvcm0gZmxvYXQgdUZyZWV6ZTtcbnVuaWZvcm0gZmxvYXQgdUFscGhhO1xudW5pZm9ybSBmbG9hdCB1RGlzc29sdmVQcm9ncmVzcztcblxudmFyeWluZyBmbG9hdCB2UGFydFR5cGU7XG52YXJ5aW5nIGZsb2F0IHZDb2xvclQ7XG52YXJ5aW5nIGZsb2F0IHZSYW5kb207XG52YXJ5aW5nIGZsb2F0IHZBbHBoYTtcbnZhcnlpbmcgZmxvYXQgdldhdmVJbnRlbnNpdHk7XG5cbnZvaWQgbWFpbigpIHtcbiAgaWYgKHZBbHBoYSA8PSAwLjAwNSkgZGlzY2FyZDtcblxuICAvLyBEdWFsLWNvbXBvbmVudCBvcHRpY2FsIHByb2ZpbGU6IGJyaWxsaWFudCBzdGFycnkgY29yZSArIHNvZnQgYXRtb3NwaGVyaWMgaGFsb1xuICB2ZWMyIGNvb3JkID0gZ2xfUG9pbnRDb29yZCAtIHZlYzIoMC41KTtcbiAgZmxvYXQgZGlzdCA9IGxlbmd0aChjb29yZCk7XG4gIGlmIChkaXN0ID4gMC41KSBkaXNjYXJkO1xuXG4gIGZsb2F0IGhhbG8gPSBleHAoLWRpc3QgKiBkaXN0ICogMTQuMCk7XG4gIGZsb2F0IGNvcmUgPSBleHAoLWRpc3QgKiBkaXN0ICogNDguMCkgKiAxLjY7XG4gIGZsb2F0IGludGVuc2l0eSA9IGhhbG8gKyBjb3JlO1xuXG4gIGZsb2F0IGVmZmVjdGl2ZVRpbWUgPSAodUZyZWV6ZSA+IDAuNSkgPyAwLjAgOiB1VGltZTtcbiAgZmxvYXQgdHdpbmtsZSA9ICh1RnJlZXplID4gMC41KSA/IDEuMCA6ICgwLjg4ICsgMC4yNCAqIHNpbihlZmZlY3RpdmVUaW1lICogNC4yICsgdlJhbmRvbSAqIDYuMjgzMTgpKTtcblxuICB2ZWMzIGNvbG9yO1xuXG4gIGlmICh2UGFydFR5cGUgPCAwLjUpIHtcbiAgICAvLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tXG4gICAgLy8gVEhFIFJFRCBST1NFIEJMT1NTT00gKHBhcnRUeXBlID0gMCkgLSBQVVJFIFJFRCBPTkxZIVxuICAgIC8vIEcgPSAwLCBCID0gMDogWkVSTyB5ZWxsb3csIFpFUk8gd2hpdGUgYmxvd291dCFcbiAgICAvLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tXG4gICAgdmVjMyBkZWVwQ3JpbXNvbiA9IHZlYzMoMC43MiwgMC4wMCwgMC4wMSk7XG4gICAgdmVjMyByaWNoUnVieSAgICA9IHZlYzMoMC45NiwgMC4wMCwgMC4wMSk7XG4gICAgdmVjMyByYWRpYW50R2xvdyA9IHZlYzMoMS4wMCwgMC4wMywgMC4wMyk7XG5cbiAgICBjb2xvciA9IG1peChkZWVwQ3JpbXNvbiwgcmljaFJ1YnksIHZDb2xvclQpO1xuICAgIGlmICh2Q29sb3JUID4gMC43NSkge1xuICAgICAgY29sb3IgPSBtaXgoY29sb3IsIHJhZGlhbnRHbG93LCAodkNvbG9yVCAtIDAuNzUpIC8gMC4yNSk7XG4gICAgfVxuICB9IGVsc2UgaWYgKHZQYXJ0VHlwZSA8IDEuNSkge1xuICAgIC8vIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS1cbiAgICAvLyBUSEUgUk9TRSBTVEVNLCBDQUxZWCAmIExFQVZFUyAocGFydFR5cGUgPSAxKSAtIFBVUkUgR1JFRU4gT05MWSFcbiAgICAvLyBSID0gMDogWkVSTyB5ZWxsb3cgcG9zc2libGUhIFB1cmUgYm90YW5pY2FsIGVtZXJhbGQhXG4gICAgLy8gLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLVxuICAgIHZlYzMgZGVlcEZvcmVzdCAgICA9IHZlYzMoMC4wMiwgMC42NSwgMC4xNSk7XG4gICAgdmVjMyBlbWVyYWxkICAgICAgID0gdmVjMygwLjA0LCAwLjk0LCAwLjI1KTtcbiAgICB2ZWMzIGJvdGFuaWNhbFZlaW4gPSB2ZWMzKDAuMTIsIDEuMDAsIDAuNDApO1xuXG4gICAgY29sb3IgPSBtaXgoZGVlcEZvcmVzdCwgZW1lcmFsZCwgdkNvbG9yVCk7XG4gICAgaWYgKHZDb2xvclQgPiAwLjY1KSB7XG4gICAgICBjb2xvciA9IG1peChjb2xvciwgYm90YW5pY2FsVmVpbiwgKHZDb2xvclQgLSAwLjY1KSAvIDAuMzUpO1xuICAgIH1cbiAgfSBlbHNlIGlmICh2UGFydFR5cGUgPCAzLjgpIHtcbiAgICAvLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tXG4gICAgLy8gVEhFIEtORUVMSU5HIFBFUlNPTiAoTUFOKSwgQVJNICYgSEFORCAocGFydFR5cGUgPSAyLjAsIDMuMCwgMy41KVxuICAgIC8vIER1c3R5IGJsdXNoIHBpbmsgbWF0Y2hpbmcgbWFzdGVyIHJlZmVyZW5jZVxuICAgIC8vIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS1cbiAgICB2ZWMzIGR1c3R5Um9zZSAgICAgPSB2ZWMzKDAuODgsIDAuNDQsIDAuNjApO1xuICAgIHZlYzMgc29mdEJsdXNoICAgICA9IHZlYzMoMC45OCwgMC41NiwgMC43Mik7XG4gICAgdmVjMyBzdGFySGlnaGxpZ2h0ID0gdmVjMygxLjAwLCAwLjg2LCAwLjk0KTtcblxuICAgIGNvbG9yID0gbWl4KGR1c3R5Um9zZSwgc29mdEJsdXNoLCB2Q29sb3JUKTtcbiAgICBpZiAodkNvbG9yVCA+IDAuODApIHtcbiAgICAgIGNvbG9yID0gbWl4KGNvbG9yLCBzdGFySGlnaGxpZ2h0LCAodkNvbG9yVCAtIDAuODApIC8gMC4yMCk7XG4gICAgfVxuICB9IGVsc2UgaWYgKHZQYXJ0VHlwZSA8IDQuOCkge1xuICAgIC8vIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS1cbiAgICAvLyBUSEUgU1RBTkRJTkcgV09NQU4gJiBSRUFDSElORyA1LUZJTkdFUiBBUk0gKHBhcnRUeXBlID0gNC4wIG9yIDQuNSlcbiAgICAvLyBFdGhlcmVhbCBibHVzaCBwaW5rLCBzcGFya2xpbmcgZ293biBzdGFyZHVzdFxuICAgIC8vIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS1cbiAgICB2ZWMzIHBldGFsUGluayAgICAgPSB2ZWMzKDAuOTIsIDAuNDgsIDAuNjQpO1xuICAgIHZlYzMgZXRoZXJlYWxCbHVzaCA9IHZlYzMoMC45OCwgMC42MCwgMC43NSk7XG4gICAgdmVjMyBzdGFyU3BhcmtsZSAgID0gdmVjMygxLjAwLCAwLjg4LCAwLjk1KTtcblxuICAgIGNvbG9yID0gbWl4KHBldGFsUGluaywgZXRoZXJlYWxCbHVzaCwgdkNvbG9yVCk7XG4gICAgaWYgKHZDb2xvclQgPiAwLjc4KSB7XG4gICAgICBjb2xvciA9IG1peChjb2xvciwgc3RhclNwYXJrbGUsICh2Q29sb3JUIC0gMC43OCkgLyAwLjIyKTtcbiAgICB9XG4gIH0gZWxzZSB7XG4gICAgLy8gLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLVxuICAgIC8vIEFNQklFTlQgQ09TTUlDIFNUQVJEVVNUIChwYXJ0VHlwZSA9IDUuMClcbiAgICAvLyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tXG4gICAgY29sb3IgPSB2ZWMzKDAuODUsIDAuNTUsIDAuNzApO1xuICB9XG5cbiAgLy8gV2F2ZSBsdW1pbmFuY2UgYnVyc3Qgb24gY29udGFjdFxuICBpZiAodldhdmVJbnRlbnNpdHkgPiAwLjAwMSkge1xuICAgIGNvbG9yICs9IHZlYzMoMC40MCwgMC4zNSwgMC4zOCkgKiB2V2F2ZUludGVuc2l0eTtcbiAgfVxuXG4gIGZsb2F0IGZpbmFsQWxwaGEgPSB2QWxwaGEgKiB1QWxwaGEgKiBtaW4oMS4wLCBpbnRlbnNpdHkgKiAwLjg1KSAqIHR3aW5rbGU7XG4gIGdsX0ZyYWdDb2xvciA9IHZlYzQoY29sb3IgKiBpbnRlbnNpdHksIGZpbmFsQWxwaGEpO1xufVxuYDtcbiJdfQ==

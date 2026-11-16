@@ -1,0 +1,304 @@
+<USER_REQUEST>
+# CRITICAL FIX — ROSE COLOUR SEPARATION, FLOWER HOLES, HAND ANATOMY AND OBJECT ATTACHMENT
+
+The latest screenshots show that the previous corrections have not been implemented properly.
+
+I am providing:
+1. The original approved proposal reference image.
+2. The latest incorrect render screenshots.
+
+Study the original reference carefully and compare it against the latest renders.
+
+**The original reference is the master visual target. The latest screenshots show defects that must be corrected. Do not copy these defects into the final animation.**
+
+Do not redesign the scene or change the existing composition.
+
+## 1. CRITICAL — COMPLETELY SEPARATE THE ROSE FROM THE WOMAN'S HAND
+
+There is still a part of the rose appearing attached to the woman's hand.
+
+This is incorrect and must be fixed at the geometry and particle-system level.
+
+The rose is a separate object held exclusively by the man.
+
+Implement three independent object hierarchies:
+
+- Man and his hand.
+- Woman and her hand.
+- Complete rose, including flower, stem and leaves.
+
+The rose must be attached to the man's rose-gripping hand through a proper attachment point.
+
+The woman's hand must remain completely independent.
+
+### Strict rules
+
+- No red rose particles may belong to the woman's hand.
+- No green stem particles may belong to the woman's hand.
+- No leaves may grow out of her palm or fingers.
+- No flower geometry may intersect or merge with her fingers.
+- No rose particles may appear on her wrist or forearm.
+- Do not use overlapping particle positions to fake contact.
+
+Before contact, a visible gap must exist between her fingertip and the rose.
+
+At contact, only the actual fingertip should gently touch the outer petal.
+
+The rose must remain in the man's grip throughout.
+
+## 2. EXACT ROSE COLOUR ASSIGNMENT
+
+The rose must have clearly separated, anatomically correct colour regions.
+
+### Flower petals — RED ONLY
+
+All flower petals must use:
+- Deep crimson red.
+- Ruby red.
+- Bright natural red highlights.
+- Dark crimson shading between overlapping petals.
+
+Every visible petal must be red.
+
+Do not use blush pink for the petals.
+
+Do not use green particles inside the flower head.
+
+Do not use the human character's pink particle palette on the rose.
+
+### Stem — GREEN ONLY
+
+The entire stem must use natural green particles.
+
+Use:
+- Deep botanical green.
+- Natural medium green.
+- Subtle lighter green highlights.
+
+No red or pink stem particles.
+
+### Leaves — GREEN ONLY
+
+Every leaf must be green.
+
+- Deep green base.
+- Natural green highlights.
+- Dark green shading.
+- Clearly defined leaf outlines.
+- Visible central veins.
+
+No red leaves.
+
+No pink leaves.
+
+The leaves must be separate, recognisable structures attached to the green stem.
+
+### Colour assignment must be geometry-based
+
+Do not assign colours based on approximate screen positions.
+
+Assign materials and particle colours to the actual rose components:
+
+- Petal geometry → red particles.
+- Stem geometry → green particles.
+- Leaf geometry → green particles.
+- Sepal geometry → green particles.
+
+Make sure the colour assignment remains correct throughout the entire animation.
+
+## 3. FIX THE DARK CUT-OUT IN THE MIDDLE OF THE ROSE
+
+The flower currently has an unnatural dark gap or missing section in its centre.
+
+The rose looks incomplete.
+
+This is not acceptable.
+
+Rebuild the flower head using complete individual petal geometry.
+
+### Required flower structure
+
+- A fully formed central bud.
+- Small, tightly curled inner petals.
+- Multiple overlapping middle petals.
+- Broad outer petals.
+- Natural curved petal edges.
+- Proper depth between petal layers.
+- A complete, recognisable rose silhouette.
+
+The central flower must be filled with properly overlapping red petals.
+
+There must not be:
+- A black hole in the flower.
+- A missing central section.
+- A hollow spherical centre.
+- Disconnected petal fragments.
+- Large empty gaps between inner petals.
+- An artificial cut-out shape.
+
+Black background may be visible naturally in small spaces between outer petals, but the actual central bloom must be complete and dense.
+
+### Particle-density correction
+
+Inspect the particle sampling process.
+
+The missing centre may be caused by:
+- Insufficient particle sampling.
+- Incorrect surface normals.
+- Incorrect occlusion or depth testing.
+- Missing inner petal geometry.
+- Incorrect particle visibility.
+- Geometry being clipped by the hand or another object.
+- Particles being removed by an incorrect exclusion mask.
+
+Find the actual cause and fix it.
+
+Do not simply increase the overall particle count without identifying the missing geometry.
+
+The final rose must look like a complete, naturally layered red rose.
+
+## 4. REBUILD THE WOMAN'S HAND AND FINGERS
+
+Her fingers are still not anatomically correct.
+
+Rebuild the actual hand geometry rather than attempting to repair the particle cloud manually.
+
+The hand must have:
+
+- Five distinct fingers.
+- Correct human finger proportions.
+- Clearly separated index, middle, ring and little fingers.
+- A properly positioned thumb.
+- Natural finger joints.
+- Correct palm width.
+- Natural wrist structure.
+- A smooth connection to the forearm.
+
+The fingers must not:
+- Merge into one particle cluster.
+- Become pointed extensions.
+- Become unnaturally long.
+- Intersect one another.
+- Merge with the rose.
+- Have missing sections.
+
+### Contact pose
+
+The index fingertip should gently reach towards one outer petal.
+
+The remaining fingers should stay relaxed and naturally curved.
+
+Only the index fingertip should make the intended contact.
+
+Preserve the woman's original arm position and elegant gesture.
+
+## 5. PRESERVE THE MAN'S GRIP
+
+The man's hand must remain correctly wrapped around the green stem.
+
+- His palm must support the stem.
+- His fingers must visibly grip it.
+- His wrist must connect naturally to his forearm.
+- The stem must pass through the correct grip position.
+- The rose must not float independently.
+- The rose must not transfer to the woman.
+
+Do not change the man's kneeling pose.
+
+## 6. MATCH THE ORIGINAL REFERENCE EXACTLY
+
+Use the original approved reference image as the master.
+
+Preserve:
+- Pure black background (#000000).
+- Blush-pink human particles.
+- Red flower petals.
+- Green stem and leaves.
+- Original character positions.
+- Original camera angle.
+- Original composition.
+- Original proportions.
+- Original particle appearance.
+- Original brightness and contrast.
+
+Do not introduce new colours, lighting, scenery or visual effects.
+
+Do not change the woman's dress, hair or pose.
+
+Do not change the man's clothing, face or kneeling position.
+
+## 7. INSPECT THE GEOMETRY BEFORE ANIMATING
+
+Do not immediately run the full animation again.
+
+First create a corrected static preview of the scene.
+
+Inspect these four independent elements:
+
+**A. Complete rose**
+- Fully formed red petals.
+- Green stem.
+- Green leaves.
+- No dark cut-out in the centre.
+- No missing petal sections.
+
+**B. Man holding the rose**
+- Correct hand anatomy.
+- Stem properly gripped.
+- Rose remains attached to his hand.
+
+**C. Woman's hand before contact**
+- Five correctly formed fingers.
+- No rose particles attached to her.
+- Visible gap between fingertip and flower.
+
+**D. Woman's hand at contact**
+- Index fingertip gently touches an outer petal.
+- No fingers merge with the flower.
+- No geometry intersection.
+- Rose remains in the man's hand.
+
+Only after all four previews are correct should you integrate the animation.
+
+## 8. ANIMATION AND CONTACT RULES
+
+Preserve the existing two-wave particle effect.
+
+The correct sequence remains:
+
+1. Man holds the complete rose.
+2. Woman reaches towards it.
+3. Her index fingertip approaches the outer petal.
+4. Her fingertip makes actual contact.
+5. The first blush-pink particle wave begins.
+6. The second blush-pink wave follows.
+7. Both waves spread through the rose and across both characters.
+
+Do not generate falling rose petals.
+
+Do not generate additional red particles around the woman's hand.
+
+Do not trigger the effect before contact.
+
+## 9. FINAL ACCEPTANCE TEST
+
+Do not consider the task complete until all these conditions are satisfied:
+
+- [ ] Rose is a complete, realistic open flower.
+- [ ] No black cut-out or missing centre.
+- [ ] All flower petals are red.
+- [ ] Entire stem is green.
+- [ ] Every leaf is green.
+- [ ] Rose is held exclusively by the man.
+- [ ] No rose geometry or particles are attached to the woman's hand.
+- [ ] Woman has five anatomically correct fingers.
+- [ ] Index finger makes precise contact with an outer petal.
+- [ ] No finger or petal intersections.
+- [ ] Both original character poses are preserved.
+- [ ] Original black background and particle colours are preserved.
+
+**FINAL INSTRUCTION: Stop patching the visible particles. Inspect and correct the actual 3D rose geometry, colour assignments, hand geometry, object hierarchy and particle sampling. Compare every corrected render directly against the original reference image. Do not proceed until the rose is complete, the colours are correct and both hands are anatomically clean.**
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-11-16T06:30:20+05:30.
+</ADDITIONAL_METADATA>
