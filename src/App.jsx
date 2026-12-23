@@ -4,12 +4,14 @@ import { ParticleTextIntro } from './components/ParticleTextIntro';
 import { OpeningDedication } from './components/OpeningDedication';
 import { RomanticDedication } from './components/RomanticDedication';
 import { ExtendedEnding } from './components/ExtendedEnding';
+import { OurLittleWorld } from './components/OurLittleWorld';
 import { ReplayButton } from './components/ReplayButton';
 import { SoundUnlockPrompt } from './components/SoundUnlockPrompt';
 import { loadLoveStoryData } from './scene/loadLoveStory';
 import { loadParticlesData } from './data/loadParticles';
 import { loadMasterRoseData } from './data/loadMasterRose';
 import { soundtrack } from './audio/soundtrackManager';
+import { worldAudio } from './audio/worldAudioManager';
 import { heartbeat } from './audio/heartbeatManager';
 
 /**
@@ -49,6 +51,9 @@ export default function App() {
   // 'ENDING_DEDICATION' (word-by-word love letter with hand-drawn hearts)
   // 'REPLAY' (discreet minimal floating replay text)
   const [stage, setStage] = useState(() => {
+    if (typeof window !== 'undefined' && window.location.pathname === '/our-world') {
+      return 'OUR_LITTLE_WORLD';
+    }
     const mobile = checkIsMobile();
     const portrait = checkIsPortrait();
     if (mobile && portrait) {
@@ -127,12 +132,41 @@ export default function App() {
 
   // Centralized Replay Activation: restarts from Opening Dedication, NEVER re-shows orientation
   const handleReplay = useCallback(() => {
-    // 1. Reset all audio engines cleanly
+    // 1. Reset all audio engines & section states cleanly
+    worldAudio.stop();
     soundtrack.stop();
     heartbeat.reset();
+    if (window.__RESET_VOICE_CONFESSION__) window.__RESET_VOICE_CONFESSION__();
+    if (window.__RESET_FINAL_PROPOSAL__) window.__RESET_FINAL_PROPOSAL__();
+    if (window.location.pathname !== '/') {
+      window.history.pushState({}, '', '/');
+    }
 
     // 2. Restart sequence directly from Opening Dedication
     setStage('OPENING_DEDICATION');
+  }, []);
+
+  // Independent transition into Section 12 — Our Little World (/our-world)
+  const handleExploreWorld = useCallback(() => {
+    soundtrack.stop();
+    if (window.location.pathname !== '/our-world') {
+      window.history.pushState({}, '', '/our-world');
+    }
+    setStage('OUR_LITTLE_WORLD');
+  }, []);
+
+  // Handle browser back/forward navigation cleanly between / and /our-world
+  useEffect(() => {
+    const onPopState = () => {
+      if (window.location.pathname === '/our-world') {
+        soundtrack.stop();
+        setStage('OUR_LITTLE_WORLD');
+      } else {
+        setStage('OPENING_DEDICATION');
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   // Expose state and switcher for verification and testing
@@ -185,13 +219,19 @@ export default function App() {
         />
       )}
 
-      {/* 5. Extended Ending: Love Letter, Final Rose Proposal & Universe of Memories */}
+      {/* 5. Extended Ending: Love Letter, Final Rose Proposal & Sections 7-11 */}
       {stage === 'EXTENDED_ENDING' && (
         <ExtendedEnding
           isMobile={isMobile}
           isPortrait={isPortrait}
           onReplay={handleReplay}
+          onExploreWorld={handleExploreWorld}
         />
+      )}
+
+      {/* 6. Independent Route: Section 12 — Our Little World (/our-world) */}
+      {stage === 'OUR_LITTLE_WORLD' && (
+        <OurLittleWorld onBackToStory={handleReplay} />
       )}
 
       {/* 5. Minimal Discreet Replay Option */}

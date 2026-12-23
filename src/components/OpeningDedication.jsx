@@ -84,44 +84,72 @@ export function OpeningDedication({
     canvas.height = height * dpr;
     ctx.scale(dpr, dpr);
 
-    // Render offscreen text to sample particle coordinates
+    // Render offscreen text at each word's exact rendered DOM position
     const offscreen = document.createElement('canvas');
     offscreen.width = width;
     offscreen.height = height;
     const offCtx = offscreen.getContext('2d');
     if (!offCtx) return;
 
-    const fontSize = isMobile ? (isPortrait ? 26 : 30) : 42;
-    offCtx.font = `italic 400 ${fontSize}px "Cormorant Garamond", Georgia, serif`;
+    const wordEls = wordsRef.current.filter(Boolean);
+    const shouldRotateNow = isMobile && isPortrait;
+
     offCtx.fillStyle = '#f498b0';
     offCtx.textAlign = 'center';
     offCtx.textBaseline = 'middle';
 
-    // Center coordinates
-    const cx = width / 2;
-    const cy = height / 2;
-    offCtx.fillText("For the one who makes every moment beautiful.", cx, cy);
+    wordEls.forEach((el, idx) => {
+      const word = DEDICATION_WORDS[idx];
+      if (!word) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const style = window.getComputedStyle(el);
+      const fontStyle = style.fontStyle || 'italic';
+      const fontWeight = style.fontWeight || '400';
+      const fontSize = style.fontSize || (isMobile ? (isPortrait ? '26px' : '30px') : '42px');
+      const fontFamily = style.fontFamily || '"Cormorant Garamond", Georgia, serif';
+
+      offCtx.font = `${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`;
+      if ('letterSpacing' in offCtx && style.letterSpacing && style.letterSpacing !== 'normal') {
+        offCtx.letterSpacing = style.letterSpacing;
+      }
+
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+
+      offCtx.save();
+      offCtx.translate(cx, cy);
+      if (shouldRotateNow) {
+        offCtx.rotate(Math.PI / 2);
+      }
+      offCtx.fillText(word, 0, 0);
+      offCtx.restore();
+    });
 
     const imgData = offCtx.getImageData(0, 0, width, height);
     const data = imgData.data;
 
-    // Sample particles from letter shapes (step 3 for density)
+    // Sample fine, delicate particles directly from the rendered letter pixels
     const particles = [];
-    const step = isMobile ? 3 : 2;
+    const step = isMobile ? 2 : 2;
     for (let y = 0; y < height; y += step) {
       for (let x = 0; x < width; x += step) {
         const index = (y * width + x) * 4;
         const alpha = data[index + 3];
-        if (alpha > 110) {
+        if (alpha > 95) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 0.15 + Math.random() * 0.45;
           particles.push({
             x,
             y,
-            vx: (Math.random() - 0.5) * 0.6,
-            vy: -0.2 - Math.random() * 0.7, // gentle upward drift
-            size: 0.9 + Math.random() * 1.3,
-            alpha: 1.0,
-            fadeSpeed: 0.008 + Math.random() * 0.012,
-            turbulence: Math.random() * 6.28,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 0.25, // gentle varied drift with slight upward float
+            size: 0.65 + Math.random() * 0.85,
+            alpha: (alpha / 255) * 0.95,
+            fadeSpeed: 0.008 + Math.random() * 0.011,
+            turbulence: Math.random() * Math.PI * 2,
+            delay: Math.random() * 0.18, // subtle organic release while keeping letter shape initially
           });
         }
       }
@@ -139,14 +167,16 @@ export function OpeningDedication({
         if (p.alpha <= 0.01) return;
         aliveCount++;
 
-        p.turbulence += 0.04;
-        p.x += p.vx + Math.sin(p.turbulence) * 0.5;
-        p.y += p.vy + Math.cos(p.turbulence) * 0.2;
-        p.alpha = Math.max(0, p.alpha - p.fadeSpeed);
+        if (elapsed > p.delay) {
+          p.turbulence += 0.035;
+          p.x += p.vx + Math.sin(p.turbulence) * 0.35;
+          p.y += p.vy + Math.cos(p.turbulence) * 0.2;
+          p.alpha = Math.max(0, p.alpha - p.fadeSpeed);
+        }
 
-        ctx.fillStyle = `rgba(244, 152, 176, ${p.alpha * 0.95})`;
-        ctx.shadowColor = 'rgba(244, 152, 176, 0.45)';
-        ctx.shadowBlur = 4;
+        ctx.fillStyle = `rgba(244, 152, 176, ${p.alpha})`;
+        ctx.shadowColor = 'rgba(244, 152, 176, 0.35)';
+        ctx.shadowBlur = 2.5;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fill();
