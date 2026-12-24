@@ -8,6 +8,7 @@ export function TypographicBouquet143({ scrollContainerRef }) {
   const sectionRef = useRef(null)
   const canvasRef = useRef(null)
   const skipRef = useRef(null)
+  const bridgeMsgRef = useRef(null)
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -38,7 +39,17 @@ export function TypographicBouquet143({ scrollContainerRef }) {
     const root = scrollContainerRef?.current
     const section = sectionRef.current
     const skipBtn = skipRef.current
+    const bridgeMsg = bridgeMsgRef.current
     let elapsed = 0, previous, frame, width, pinned = false, completed = false, overflow = ''
+    let bridgeTimer = 0
+    function showBridgeMessage() {
+      if (!bridgeMsg) return
+      bridgeMsg.style.opacity = '1'
+      clearTimeout(bridgeTimer)
+      bridgeTimer = setTimeout(() => {
+        if (bridgeMsg) bridgeMsg.style.opacity = '0'
+      }, 2400)
+    }
     function releasePin() {
       if (!pinned) return
       pinned = false
@@ -50,6 +61,7 @@ export function TypographicBouquet143({ scrollContainerRef }) {
       completed = true
       releasePin()
       if (view && width) view.draw(width, Math.round(width * 13 / 12), undefined, elapsed)
+      showBridgeMessage()
     }
     function tick(now) {
       if (previous !== undefined) elapsed += Math.min(now - previous, 100) / 1000
@@ -61,6 +73,7 @@ export function TypographicBouquet143({ scrollContainerRef }) {
       } else {
         completed = true
         releasePin()
+        showBridgeMessage()
       }
     }
     function refresh() {
@@ -97,6 +110,7 @@ export function TypographicBouquet143({ scrollContainerRef }) {
     canvas.addEventListener('webglcontextrestored', refresh)
     return () => {
       cancelAnimationFrame(frame)
+      clearTimeout(bridgeTimer)
       releasePin()
       skipBtn?.removeEventListener('click', skipToEnd)
       controller.abort()
@@ -109,11 +123,23 @@ export function TypographicBouquet143({ scrollContainerRef }) {
   }, [scrollContainerRef])
 
   return (
-    <section ref={sectionRef} data-section="bouquet-143" className="relative w-full bg-black select-none" style={{height:'260vh'}}>
+    <section ref={sectionRef} data-section="bouquet-143" className="relative w-full bg-black select-none" style={{height:'145vh'}}>
       <div className="sticky top-0 grid h-dvh place-items-center bg-black">
         <canvas ref={canvasRef} role="img"
           aria-label="Five roses made from words of love. 143 languages. One feeling. Only you."
           style={{width:'min(100%, 92.3077dvh)', aspectRatio:'12 / 13', height:'auto'}} />
+        <p
+          ref={bridgeMsgRef}
+          className="pointer-events-none absolute inset-x-0 bottom-[5%] z-20 px-6 text-center text-lg sm:text-xl md:text-2xl italic transition-opacity duration-1000"
+          style={{
+            opacity: 0,
+            color: '#f498b0',
+            fontFamily: "'Cormorant Garamond', Georgia, serif",
+            textShadow: '0 0 22px rgba(244, 152, 176, 0.45)',
+          }}
+        >
+          143 ways to say it... and one question left to ask.
+        </p>
         <button ref={skipRef} hidden type="button"
           className="absolute bottom-[3%] right-[3%] z-30 cursor-pointer text-white/55 hover:text-white text-xs tracking-widest p-3">
           Skip

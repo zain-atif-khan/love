@@ -1,1 +1,0 @@
-{"gpu":"ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU (0x000025A2) Direct3D11 vs_5_0 ps_5_0, D3D11)","current":{"median":1.3000000002793968,"p95":1.5},"before":{"median":27.100000000093132,"p95":31.600000000093132},"oldDraws":2755,"calls":1,"story":{"size":[1200,1300],"median":1.2999999998137355,"p95":1.5}}

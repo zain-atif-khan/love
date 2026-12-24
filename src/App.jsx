@@ -8,7 +8,6 @@ import { OurLittleWorld } from './components/OurLittleWorld';
 import { ReplayButton } from './components/ReplayButton';
 import { SoundUnlockPrompt } from './components/SoundUnlockPrompt';
 import { loadLoveStoryData } from './scene/loadLoveStory';
-import { loadParticlesData } from './data/loadParticles';
 import { loadMasterRoseData } from './data/loadMasterRose';
 import { soundtrack } from './audio/soundtrackManager';
 import { worldAudio } from './audio/worldAudioManager';
@@ -62,10 +61,9 @@ export default function App() {
     return 'OPENING_DEDICATION';
   });
 
-  // Preload proposal artwork and rose particles binary in memory immediately on startup
+  // Preload proposal artwork and master rose binary in memory immediately on startup
   useEffect(() => {
     loadLoveStoryData().catch(() => {});
-    loadParticlesData().catch(() => {});
     loadMasterRoseData().catch(() => {});
   }, []);
 
