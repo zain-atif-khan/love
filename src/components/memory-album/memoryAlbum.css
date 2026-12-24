@@ -1,0 +1,91 @@
+/* Scoped Memory Album book styles (adapted from GrabFold + leather/parchment aesthetic) */
+.memory-album-scope {
+  --album-leather: #24130c;
+  --album-gold: #c8a26a;
+  --album-blush: #f498b0;
+  --album-ink: #2b1913;
+}
+
+.memory-album-scope .grabfold-book-wrapper {
+  width: 100% !important;
+  height: 100% !important;
+  position: relative !important;
+  --grabfold-paper: #e6cfa9;
+  --grabfold-edge: #c9ae84;
+  --grabfold-lift: #eedbbd;
+}
+
+.memory-album-scope .grabfold-book-wrapper .grabfold-frame {
+  width: 100% !important;
+  height: 100% !important;
+  position: relative !important;
+  margin-inline: auto !important;
+  filter: none !important;
+}
+
+.memory-album-scope .grabfold-book-wrapper .grabfold {
+  margin-inline: auto !important;
+  filter: none !important;
+}
+
+.memory-album-scope .grabfold-book-wrapper .grabfold-pages {
+  z-index: 1 !important;
+  position: relative !important;
+}
+
+.memory-album-scope .grabfold-book-wrapper .grabfold-page {
+  z-index: 1 !important;
+}
+
+.memory-album-scope .grabfold-book-wrapper .grabfold-sheet {
+  z-index: 20 !important;
+}
+
+.memory-album-scope .grabfold-book-wrapper .grabfold-flap {
+  z-index: 21 !important;
+}
+
+.memory-album-scope .grabfold-book-wrapper .grabfold-leaf {
+  z-index: 20 !important;
+}
+
+.memory-album-scope .grabfold-book-wrapper .grabfold-cast {
+  z-index: 19 !important;
+}
+
+.memory-album-scope .grabfold-book-wrapper .grabfold-page,
+.memory-album-scope .grabfold-book-wrapper .grabfold-slot,
+.memory-album-scope .grabfold-book-wrapper .grabfold-content {
+  opacity: 1 !important;
+}
+
+.memory-album-scope .grabfold-book-wrapper .grabfold-stack[data-side='left'] {
+  border-top-left-radius: 3px;
+  border-bottom-left-radius: 3px;
+  box-shadow: inset 1px 0 2px rgba(0, 0, 0, 0.18), -2px 0 6px rgba(2, 6, 16, 0.22);
+}
+
+.memory-album-scope .grabfold-book-wrapper .grabfold-stack[data-side='right'] {
+  border-top-right-radius: 3px;
+  border-bottom-right-radius: 3px;
+  box-shadow: inset -1px 0 2px rgba(0, 0, 0, 0.18), 2px 0 6px rgba(2, 6, 16, 0.22);
+}
+
+.memory-album-scope .grabfold-book-wrapper .grabfold-gutter {
+  mask-image: linear-gradient(to var(--gutter-dir, right), black 0%, black 25%, transparent 60%);
+  -webkit-mask-image: linear-gradient(to var(--gutter-dir, right), black 0%, black 25%, transparent 60%);
+}
+
+.memory-album-scope .grabfold-book-wrapper [data-side='left'] .grabfold-gutter {
+  --gutter-dir: left;
+}
+
+.memory-album-scope .grabfold-book-wrapper [data-side='right'] .grabfold-gutter {
+  --gutter-dir: right;
+}
+
+.memory-album-scope .grabfold-book-wrapper .grabfold-indicator,
+.memory-album-scope .grabfold-book-wrapper .grabfold-position,
+.memory-album-scope .grabfold-book-wrapper .grabfold-badge {
+  display: none !important;
+}

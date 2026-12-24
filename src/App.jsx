@@ -7,6 +7,8 @@ import { ExtendedEnding } from './components/ExtendedEnding';
 import { OurLittleWorld } from './components/OurLittleWorld';
 import { ReplayButton } from './components/ReplayButton';
 import { SoundUnlockPrompt } from './components/SoundUnlockPrompt';
+import { PasswordGate } from './components/PasswordGate';
+import MobileFloatingNav from './components/MobileFloatingNav';
 import { loadLoveStoryData } from './scene/loadLoveStory';
 import { loadMasterRoseData } from './data/loadMasterRose';
 import { soundtrack } from './audio/soundtrackManager';
@@ -34,6 +36,13 @@ function checkIsPortrait() {
 }
 
 export default function App() {
+  const [unlocked, setUnlocked] = useState(() => {
+    try {
+      return typeof window !== 'undefined' && sessionStorage.getItem('proposal_unlocked') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [isMobile, setIsMobile] = useState(() => checkIsMobile());
   const [isPortrait, setIsPortrait] = useState(() => checkIsPortrait());
 
@@ -53,12 +62,7 @@ export default function App() {
     if (typeof window !== 'undefined' && window.location.pathname === '/our-world') {
       return 'OUR_LITTLE_WORLD';
     }
-    const mobile = checkIsMobile();
-    const portrait = checkIsPortrait();
-    if (mobile && portrait) {
-      return 'ORIENTATION_INTRO';
-    }
-    return 'OPENING_DEDICATION';
+    return 'TESTING_HOME';
   });
 
   // Preload proposal artwork and master rose binary in memory immediately on startup
@@ -243,6 +247,18 @@ export default function App() {
 
       {/* Unobtrusive Audio Unlock Prompt (shown ONLY if browser blocks autoplay) */}
       <SoundUnlockPrompt isMobile={isMobile} isPortrait={isPortrait} />
+
+      {/* Floating Glassmorphism Section Navigation (>= 1024px) */}
+      <MobileFloatingNav
+        currentStage={stage}
+        onNavigate={(targetStage) => {
+          window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+          setStage(targetStage);
+        }}
+      />
+
+      {/* Start-of-site Password Gate */}
+      {!unlocked && <PasswordGate onUnlock={() => setUnlocked(true)} />}
     </main>
   );
 }
