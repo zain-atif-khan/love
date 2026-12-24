@@ -144,37 +144,33 @@ export function FutureLetter({ theme, onBack }) {
               </button>
             )}
           </div>
-
-          {FUTURE_LETTER_CONFIG.isDevelopmentDemo && (
-            <p className="text-xs text-center max-w-md mt-8 opacity-55 leading-relaxed">
-              Development note: this countdown uses your device clock only. True server-side
-              time-lock protection (where private letter text is never sent before the opening
-              date) will be enforced once the authenticated backend is connected.
-            </p>
-          )}
         </section>
       )}
 
       {/* Unlocked Letter */}
       {isUnlocked && opened && (
         <article
-          className="max-w-xl mx-auto border px-7 sm:px-12 py-10 sm:py-14"
+          className="max-w-xl mx-auto px-10 sm:px-16 py-12 sm:py-16"
           style={{
-            backgroundColor: theme.ivory,
-            borderColor: 'rgba(194, 155, 117, 0.45)',
-            boxShadow: '0 14px 36px rgba(56, 36, 38, 0.06)',
+            backgroundColor: '#000000',
+            backgroundImage: "url('/aged_parchment.jpg')",
+            backgroundSize: '100% 100%',
+            backgroundRepeat: 'no-repeat',
           }}
         >
-          <p className="text-xs uppercase tracking-[0.2em] m-0 mb-8 opacity-55" style={{ color: theme.gold }}>
+          <p className="text-xs uppercase tracking-[0.2em] m-0 mb-8" style={{ color: '#4a2e1a', opacity: 0.78 }}>
             Opened on {formatReadableDate(now.toISOString())}
           </p>
           <p
-            className="text-3xl m-0 mb-6"
-            style={{ fontFamily: "'Caveat', cursive", color: theme.burgundy }}
+            className="text-3xl sm:text-4xl m-0 mb-6"
+            style={{ fontFamily: "'Caveat', cursive", color: '#2a180c' }}
           >
             {FUTURE_LETTER_CONFIG.letterSalutation}
           </p>
-          <div className="space-y-5 text-base leading-relaxed opacity-85">
+          <div
+            className="space-y-5 text-2xl sm:text-[1.65rem] leading-[1.55]"
+            style={{ fontFamily: "'Caveat', cursive", color: '#2a180c' }}
+          >
             {FUTURE_LETTER_CONFIG.letterBody.map((para, idx) => (
               <p key={idx} className="m-0">
                 {para}
@@ -182,8 +178,8 @@ export function FutureLetter({ theme, onBack }) {
             ))}
           </div>
           <p
-            className="text-2xl mt-10 m-0"
-            style={{ fontFamily: "'Caveat', cursive", color: theme.burgundy }}
+            className="text-3xl sm:text-4xl mt-10 m-0"
+            style={{ fontFamily: "'Caveat', cursive", color: '#2a180c' }}
           >
             {FUTURE_LETTER_CONFIG.letterSignature}
           </p>

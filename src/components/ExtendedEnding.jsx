@@ -4,6 +4,7 @@ import { MasterRoseExperience } from '../scene/MasterRoseExperience';
 import { UniverseOfMemories } from './UniverseOfMemories';
 import { TwoLivesOneStory } from './TwoLivesOneStory';
 import { VoiceConfession } from './VoiceConfession';
+import { TypographicBouquet143 } from './TypographicBouquet143';
 import { FinalProposalSection } from './FinalProposalSection';
 import { OurStoryEnding } from './OurStoryEnding';
 import { soundtrack } from '../audio/soundtrackManager';
@@ -616,6 +617,12 @@ export function ExtendedEnding({
           scrollContainerRef={scrollTrackRef}
           isMobile={isMobile}
           isPortrait={isPortrait}
+        />
+
+        {/* SECTION 9.5: 143 Languages, One Feeling — Typographic Rose Bouquet */}
+        <TypographicBouquet143
+          scrollContainerRef={scrollTrackRef}
+          isMobile={isMobile}
         />
 
         {/* SECTION 10: Independent Final Proposal */}

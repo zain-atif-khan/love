@@ -128,9 +128,51 @@ export function FinalProposalSection({
     setPhase(next);
   }, []);
 
+  const [notYetPosIdx, setNotYetPosIdx] = useState(0);
+  const [notYetAttempts, setNotYetAttempts] = useState(0);
+  const [activeCuteMsg, setActiveCuteMsg] = useState(null);
+  const cutePoolRef = useRef([]);
+
+  const drawCuteMessage = useCallback(() => {
+    const pool = config.cuteMessages || [];
+    if (!pool.length) return null;
+    if (cutePoolRef.current.length === 0) {
+      const shuffled = [...pool];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      cutePoolRef.current = shuffled;
+    }
+    return cutePoolRef.current.pop();
+  }, [config.cuteMessages]);
+
+  const handlePlayfulNotYet = useCallback(() => {
+    const positions = config.notYetPositions || [];
+    if (positions.length > 1) {
+      let nextIdx = notYetPosIdx;
+      while (nextIdx === notYetPosIdx) {
+        nextIdx = Math.floor(Math.random() * positions.length);
+      }
+      setNotYetPosIdx(nextIdx);
+    }
+    setNotYetAttempts((c) => {
+      const next = c + 1;
+      if (next >= 4) {
+        const msg = drawCuteMessage();
+        if (msg) setActiveCuteMsg(msg);
+      }
+      return next;
+    });
+  }, [config.notYetPositions, notYetPosIdx, drawCuteMessage]);
+
   const resetProposal = useCallback(() => {
     hasEnteredRef.current = false;
     respondedRef.current = false;
+    cutePoolRef.current = [];
+    setNotYetPosIdx(0);
+    setNotYetAttempts(0);
+    setActiveCuteMsg(null);
     setIntroWordCount(0);
     setShowQuestion(false);
     setShowOptions(false);
@@ -149,6 +191,7 @@ export function FinalProposalSection({
   const handleAccept = useCallback(() => {
     if (respondedRef.current) return;
     respondedRef.current = true;
+    setActiveCuteMsg(null);
     setShowOptions(false);
     setShowQuestion(false);
     setPhaseSync('ACCEPTED');
@@ -190,15 +233,15 @@ export function FinalProposalSection({
   useEffect(() => {
     const timers = [];
     if (phase === 'DARK') {
-      timers.push(setTimeout(() => setPhaseSync('NAME'), 1500));
+      timers.push(setTimeout(() => setPhaseSync('NAME'), 2400));
     } else if (phase === 'NAME') {
-      timers.push(setTimeout(() => setPhaseSync('HEART'), 2600));
+      timers.push(setTimeout(() => setPhaseSync('HEART'), 3800));
     } else if (phase === 'HEART') {
-      timers.push(setTimeout(() => setPhaseSync('QUESTION'), 2100));
+      timers.push(setTimeout(() => setPhaseSync('QUESTION'), 3400));
     } else if (phase === 'QUESTION') {
       setIntroWordCount(0);
       for (let i = 1; i <= totalIntroWords; i++) {
-        timers.push(setTimeout(() => setIntroWordCount(i), i * 180));
+        timers.push(setTimeout(() => setIntroWordCount(i), i * 270));
       }
       const qTime = totalIntroWords * 180 + 700;
       timers.push(setTimeout(() => setShowQuestion(true), qTime));
@@ -369,7 +412,7 @@ export function FinalProposalSection({
       ref={sectionRef}
       data-section="final-proposal"
       className="relative w-full bg-[#000000] select-none"
-      style={{ height: '140vh' }}
+      style={{ height: '220vh' }}
     >
       <div className="sticky top-0 left-0 w-full h-screen bg-[#000000] overflow-hidden">
         {/* Particle Name & Heart Canvas */}
@@ -417,7 +460,7 @@ export function FinalProposalSection({
               {config.question}
             </h2>
 
-            {/* Two discreet response options — revealed only after the question appears */}
+            {/* Two genuine stationary response options — revealed only after the question appears */}
             <div
               className="flex items-center justify-center gap-10 sm:gap-14 transition-opacity duration-700"
               style={{
@@ -428,19 +471,53 @@ export function FinalProposalSection({
               <button
                 type="button"
                 onClick={handleAccept}
-                className="bg-transparent border-0 border-b border-[#f498b0]/55 hover:border-[#f498b0] pb-1 text-xl sm:text-2xl italic tracking-wide text-[#f498b0] cursor-pointer transition-all"
+                className="bg-transparent border border-[#f498b0]/65 hover:border-[#f498b0] px-7 py-2 rounded-full text-xl sm:text-2xl italic tracking-wide text-[#f498b0] cursor-pointer transition-all"
+                style={{ boxShadow: '0 0 18px rgba(244, 152, 176, 0.25)' }}
               >
                 {config.acceptLabel}
               </button>
               <button
                 type="button"
                 onClick={handleNeedMoment}
-                className="bg-transparent border-0 border-b border-[#f498b0]/30 hover:border-[#f498b0]/65 pb-1 text-lg sm:text-xl italic tracking-wide text-[#f498b0]/70 hover:text-[#f498b0] cursor-pointer transition-all"
+                className="bg-transparent border border-[#f498b0]/35 hover:border-[#f498b0]/70 px-7 py-2 rounded-full text-lg sm:text-xl italic tracking-wide text-[#f498b0]/80 hover:text-[#f498b0] cursor-pointer transition-all"
               >
-                {config.pauseLabel}
+                No
               </button>
             </div>
           </div>
+        )}
+
+        {/* Playful Movable "Not yet" Button (never blocks genuine Yes/No) */}
+        {(phase === 'QUESTION' || phase === 'WAITING') && showOptions && config.notYetPositions && (
+          <>
+            <button
+              type="button"
+              onClick={handlePlayfulNotYet}
+              onMouseEnter={handlePlayfulNotYet}
+              className="absolute z-30 bg-transparent border border-[#f498b0]/40 px-5 py-1.5 rounded-full text-sm sm:text-base italic tracking-wide text-[#f498b0]/75 hover:text-[#f498b0] cursor-pointer"
+              style={{
+                ...config.notYetPositions[notYetPosIdx],
+                transition: 'all 480ms cubic-bezier(0.22, 1, 0.36, 1)',
+                fontFamily: "'Cormorant Garamond', Georgia, serif",
+              }}
+            >
+              {config.notYetLabel || 'Not yet'}
+            </button>
+
+            {activeCuteMsg && (
+              <p
+                key={`${notYetAttempts}-${activeCuteMsg}`}
+                className="absolute top-12 sm:top-16 inset-x-0 px-6 text-center text-lg sm:text-xl italic z-20 pointer-events-none transition-opacity duration-700"
+                style={{
+                  color: '#ffe0eb',
+                  fontFamily: "'Cormorant Garamond', Georgia, serif",
+                  textShadow: '0 0 18px rgba(244, 152, 176, 0.55)',
+                }}
+              >
+                {activeCuteMsg}
+              </p>
+            )}
+          </>
         )}
 
         {/* Acceptance Message */}

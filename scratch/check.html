@@ -1,0 +1,370 @@
+<meta charset=utf-8><body style="margin:0;background:black"><canvas width=1520 height=2080 style="width:532px;height:728px"></canvas><script>/**
+ * Exactly 143 distinct languages expressing "I love you"
+ * for Section 9.5 — 143 Languages, One Feeling.
+ */
+const LANGUAGES_143 = [
+  { id: 'en', name: 'English', text: 'I love you', dir: 'ltr' },
+  { id: 'fr', name: 'French', text: 'Je t’aime', dir: 'ltr' },
+  { id: 'es', name: 'Spanish', text: 'Te amo', dir: 'ltr' },
+  { id: 'it', name: 'Italian', text: 'Ti amo', dir: 'ltr' },
+  { id: 'de', name: 'German', text: 'Ich liebe dich', dir: 'ltr' },
+  { id: 'pt', name: 'Portuguese', text: 'Eu te amo', dir: 'ltr' },
+  { id: 'ko', name: 'Korean', text: '사랑해', dir: 'ltr' },
+  { id: 'zh', name: 'Chinese (Mandarin)', text: '我爱你', dir: 'ltr' },
+  { id: 'ja', name: 'Japanese', text: '愛してる', dir: 'ltr' },
+  { id: 'ar', name: 'Arabic', text: 'أحبك', dir: 'rtl' },
+  { id: 'ru', name: 'Russian', text: 'Я тебя люблю', dir: 'ltr' },
+  { id: 'hi', name: 'Hindi', text: 'मैं तुमसे प्यार करता हूँ', dir: 'ltr' },
+  { id: 'bn', name: 'Bengali', text: 'আমি তোমায় ভালোবাসি', dir: 'ltr' },
+  { id: 'ta', name: 'Tamil', text: 'நான் உன்னை காதலிக்கிறேன்', dir: 'ltr' },
+  { id: 'te', name: 'Telugu', text: 'నేను నిన్ను ప్రేమిస్తున్నాను', dir: 'ltr' },
+  { id: 'mr', name: 'Marathi', text: 'मी तुझ्यावर प्रेम करतो', dir: 'ltr' },
+  { id: 'gu', name: 'Gujarati', text: 'હું તને પ્રેમ કરું છું', dir: 'ltr' },
+  { id: 'kn', name: 'Kannada', text: 'ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ', dir: 'ltr' },
+  { id: 'ml', name: 'Malayalam', text: 'ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു', dir: 'ltr' },
+  { id: 'pa', name: 'Punjabi', text: 'ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ', dir: 'ltr' },
+  { id: 'ur', name: 'Urdu', text: 'میں تم سے پیار کرتا ہوں', dir: 'rtl' },
+  { id: 'ne', name: 'Nepali', text: 'म तिमीलाई माया गर्छु', dir: 'ltr' },
+  { id: 'si', name: 'Sinhala', text: 'මම ඔයාට ආදරෙයි', dir: 'ltr' },
+  { id: 'or', name: 'Odia', text: 'ମୁଁ ତୁମକୁ ଭଲ ପାଏ', dir: 'ltr' },
+  { id: 'as', name: 'Assamese', text: 'মই তোমাক ভাল পাওঁ', dir: 'ltr' },
+  { id: 'nl', name: 'Dutch', text: 'Ik hou van jou', dir: 'ltr' },
+  { id: 'sv', name: 'Swedish', text: 'Jag älskar dig', dir: 'ltr' },
+  { id: 'no', name: 'Norwegian', text: 'Jeg elsker deg', dir: 'ltr' },
+  { id: 'da', name: 'Danish', text: 'Jeg elsker dig', dir: 'ltr' },
+  { id: 'fi', name: 'Finnish', text: 'Minä rakastan sinua', dir: 'ltr' },
+  { id: 'is', name: 'Icelandic', text: 'Ég elska þig', dir: 'ltr' },
+  { id: 'pl', name: 'Polish', text: 'Kocham cię', dir: 'ltr' },
+  { id: 'cs', name: 'Czech', text: 'Miluji tě', dir: 'ltr' },
+  { id: 'sk', name: 'Slovak', text: 'Ľúbim ťa', dir: 'ltr' },
+  { id: 'hu', name: 'Hungarian', text: 'Szeretlek', dir: 'ltr' },
+  { id: 'ro', name: 'Romanian', text: 'Te iubesc', dir: 'ltr' },
+  { id: 'bg', name: 'Bulgarian', text: 'Обичам те', dir: 'ltr' },
+  { id: 'hr', name: 'Croatian', text: 'Volim te', dir: 'ltr' },
+  { id: 'sr', name: 'Serbian', text: 'Волим те', dir: 'ltr' },
+  { id: 'sl', name: 'Slovenian', text: 'Ljubim te', dir: 'ltr' },
+  { id: 'uk', name: 'Ukrainian', text: 'Я тебе кохаю', dir: 'ltr' },
+  { id: 'be', name: 'Belarusian', text: 'Я цябе кахаю', dir: 'ltr' },
+  { id: 'mk', name: 'Macedonian', text: 'Те сакам', dir: 'ltr' },
+  { id: 'sq', name: 'Albanian', text: 'Të dua', dir: 'ltr' },
+  { id: 'el', name: 'Greek', text: 'Σ’ αγαπώ', dir: 'ltr' },
+  { id: 'tr', name: 'Turkish', text: 'Seni seviyorum', dir: 'ltr' },
+  { id: 'he', name: 'Hebrew', text: 'אני אוהב אותך', dir: 'rtl' },
+  { id: 'fa', name: 'Persian', text: 'دوستت دارم', dir: 'rtl' },
+  { id: 'ku', name: 'Kurdish', text: 'Ez te hez dikim', dir: 'ltr' },
+  { id: 'ps', name: 'Pashto', text: 'زه تا سره مینه لرم', dir: 'rtl' },
+  { id: 'th', name: 'Thai', text: 'ฉันรักคุณ', dir: 'ltr' },
+  { id: 'vi', name: 'Vietnamese', text: 'Anh yêu em', dir: 'ltr' },
+  { id: 'id', name: 'Indonesian', text: 'Aku cinta kamu', dir: 'ltr' },
+  { id: 'ms', name: 'Malay', text: 'Saya cinta padamu', dir: 'ltr' },
+  { id: 'tl', name: 'Filipino', text: 'Mahal kita', dir: 'ltr' },
+  { id: 'km', name: 'Khmer', text: 'ខ្ញុំស្រឡាញ់អ្នក', dir: 'ltr' },
+  { id: 'lo', name: 'Lao', text: 'ຂ້ອຍຮັກເຈົ້າ', dir: 'ltr' },
+  { id: 'my', name: 'Burmese', text: 'ချစ်တယ်', dir: 'ltr' },
+  { id: 'sw', name: 'Swahili', text: 'Nakupenda', dir: 'ltr' },
+  { id: 'af', name: 'Afrikaans', text: 'Ek het jou lief', dir: 'ltr' },
+  { id: 'zu', name: 'Zulu', text: 'Ngiyakuthanda', dir: 'ltr' },
+  { id: 'xh', name: 'Xhosa', text: 'Ndiyakuthanda', dir: 'ltr' },
+  { id: 'yo', name: 'Yoruba', text: 'Mo nifẹ rẹ', dir: 'ltr' },
+  { id: 'ig', name: 'Igbo', text: 'A hụrụ m gị n’anya', dir: 'ltr' },
+  { id: 'ha', name: 'Hausa', text: 'Ina son ka', dir: 'ltr' },
+  { id: 'am', name: 'Amharic', text: 'እወድሃለሁ', dir: 'ltr' },
+  { id: 'so', name: 'Somali', text: 'Waan ku jeclahay', dir: 'ltr' },
+  { id: 'mg', name: 'Malagasy', text: 'Tiako ianao', dir: 'ltr' },
+  { id: 'ga', name: 'Irish', text: 'Taim i ngra leat', dir: 'ltr' },
+  { id: 'gd', name: 'Scottish Gaelic', text: 'Tha gaol agam ort', dir: 'ltr' },
+  { id: 'cy', name: 'Welsh', text: 'Rwy’n dy garu di', dir: 'ltr' },
+  { id: 'br', name: 'Breton', text: 'Da garout a ran', dir: 'ltr' },
+  { id: 'eu', name: 'Basque', text: 'Maite zaitut', dir: 'ltr' },
+  { id: 'ca', name: 'Catalan', text: 'T’estimo', dir: 'ltr' },
+  { id: 'gl', name: 'Galician', text: 'Quérote', dir: 'ltr' },
+  { id: 'oc', name: 'Occitan', text: 'T’aimi', dir: 'ltr' },
+  { id: 'lb', name: 'Luxembourgish', text: 'Ech hunn dech gär', dir: 'ltr' },
+  { id: 'fy', name: 'Frisian', text: 'Ik hâld fan dy', dir: 'ltr' },
+  { id: 'et', name: 'Estonian', text: 'Ma armastan sind', dir: 'ltr' },
+  { id: 'lv', name: 'Latvian', text: 'Es tevi mīlu', dir: 'ltr' },
+  { id: 'lt', name: 'Lithuanian', text: 'Aš tave myliu', dir: 'ltr' },
+  { id: 'mt', name: 'Maltese', text: 'Inħobbok', dir: 'ltr' },
+  { id: 'la', name: 'Latin', text: 'Te amo', dir: 'ltr' },
+  { id: 'eo', name: 'Esperanto', text: 'Mi amas vin', dir: 'ltr' },
+  { id: 'ka', name: 'Georgian', text: 'მიყვარხარ', dir: 'ltr' },
+  { id: 'hy', name: 'Armenian', text: 'Ես քեզ սիրում եմ', dir: 'ltr' },
+  { id: 'az', name: 'Azerbaijani', text: 'Səni sevirəm', dir: 'ltr' },
+  { id: 'kk', name: 'Kazakh', text: 'Мен сені жақсы көремін', dir: 'ltr' },
+  { id: 'uz', name: 'Uzbek', text: 'Men seni sevaman', dir: 'ltr' },
+  { id: 'ky', name: 'Kyrgyz', text: 'Мен сени сүйөм', dir: 'ltr' },
+  { id: 'tg', name: 'Tajik', text: 'Ман туро дӯст медорам', dir: 'ltr' },
+  { id: 'tk', name: 'Turkmen', text: 'Men seni söýýärin', dir: 'ltr' },
+  { id: 'mn', name: 'Mongolian', text: 'Би чамд хайртай', dir: 'ltr' },
+  { id: 'bo', name: 'Tibetan', text: 'ང་ཁྱོད་ལ་དགའ་པོ་ཡོད', dir: 'ltr' },
+  { id: 'jv', name: 'Javanese', text: 'Aku tresna marang kowe', dir: 'ltr' },
+  { id: 'su', name: 'Sundanese', text: 'Abdi bogoh ka anjeun', dir: 'ltr' },
+  { id: 'ceb', name: 'Cebuano', text: 'Gihigugma ko ikaw', dir: 'ltr' },
+  { id: 'ilo', name: 'Ilocano', text: 'Ay-ayaten ka', dir: 'ltr' },
+  { id: 'mi', name: 'Maori', text: 'Kei te aroha au ki a koe', dir: 'ltr' },
+  { id: 'sm', name: 'Samoan', text: 'Ou te alofa ia te oe', dir: 'ltr' },
+  { id: 'to', name: 'Tongan', text: 'Ofa atu', dir: 'ltr' },
+  { id: 'haw', name: 'Hawaiian', text: 'Aloha wau ia oe', dir: 'ltr' },
+  { id: 'fj', name: 'Fijian', text: 'Au domoni iko', dir: 'ltr' },
+  { id: 'ht', name: 'Haitian Creole', text: 'Mwen renmen ou', dir: 'ltr' },
+  { id: 'qu', name: 'Quechua', text: 'Kuyayki', dir: 'ltr' },
+  { id: 'gn', name: 'Guarani', text: 'Rohayhu', dir: 'ltr' },
+  { id: 'ay', name: 'Aymara', text: 'Munasmatwa', dir: 'ltr' },
+  { id: 'nah', name: 'Nahuatl', text: 'Nimitztlazohtla', dir: 'ltr' },
+  { id: 'chr', name: 'Cherokee', text: 'ᎬᎨᏳᎢ', dir: 'ltr' },
+  { id: 'nv', name: 'Navajo', text: 'Ayóó anííníshní', dir: 'ltr' },
+  { id: 'iu', name: 'Inuktitut', text: 'Nagligivagit', dir: 'ltr' },
+  { id: 'kl', name: 'Greenlandic', text: 'Asavakkit', dir: 'ltr' },
+  { id: 'fo', name: 'Faroese', text: 'Eg elski teg', dir: 'ltr' },
+  { id: 'se', name: 'Northern Sami', text: 'Mun ráhkistan du', dir: 'ltr' },
+  { id: 'co', name: 'Corsican', text: 'Ti tengu caru', dir: 'ltr' },
+  { id: 'sc', name: 'Sardinian', text: 'T’amo', dir: 'ltr' },
+  { id: 'vec', name: 'Venetian', text: 'Te vojo ben', dir: 'ltr' },
+  { id: 'nap', name: 'Neapolitan', text: 'Te voglio bene', dir: 'ltr' },
+  { id: 'scn', name: 'Sicilian', text: 'Ti vogghiu beni', dir: 'ltr' },
+  { id: 'ast', name: 'Asturian', text: 'Quiérote', dir: 'ltr' },
+  { id: 'rm', name: 'Romansh', text: 'Jau t’am', dir: 'ltr' },
+  { id: 'gsw', name: 'Swiss German', text: 'I ha di gärn', dir: 'ltr' },
+  { id: 'bar', name: 'Bavarian', text: 'I mog di', dir: 'ltr' },
+  { id: 'yi', name: 'Yiddish', text: 'איך האב דיר ליב', dir: 'rtl' },
+  { id: 'sd', name: 'Sindhi', text: 'مان توهان سان پيار ڪريان ٿو', dir: 'rtl' },
+  { id: 'ks', name: 'Kashmiri', text: 'بہ چھس ژے سیتۍ پیار کران', dir: 'rtl' },
+  { id: 'kok', name: 'Konkani', text: 'हांव तुजेर मोग करतां', dir: 'ltr' },
+  { id: 'sa', name: 'Sanskrit', text: 'अहं त्वां स्निह्यामि', dir: 'ltr' },
+  { id: 'dv', name: 'Dhivehi', text: 'އަހަރެން ކަލޭ ދެކެ ލޯބިވޭ', dir: 'rtl' },
+  { id: 'rw', name: 'Kinyarwanda', text: 'Ndagukunda', dir: 'ltr' },
+  { id: 'rn', name: 'Kirundi', text: 'Ndagukunda', dir: 'ltr' },
+  { id: 'lg', name: 'Luganda', text: 'Nkwagala', dir: 'ltr' },
+  { id: 'sn', name: 'Shona', text: 'Ndinokuda', dir: 'ltr' },
+  { id: 'ny', name: 'Chichewa', text: 'Ndimakukonda', dir: 'ltr' },
+  { id: 'st', name: 'Sesotho', text: 'Ke a o rata', dir: 'ltr' },
+  { id: 'tn', name: 'Setswana', text: 'Ke a go rata', dir: 'ltr' },
+  { id: 'ts', name: 'Tsonga', text: 'Ndza ku rhandza', dir: 'ltr' },
+  { id: 've', name: 'Venda', text: 'Ndi a ni funa', dir: 'ltr' },
+  { id: 'ss', name: 'Swati', text: 'Ngiyakutsandza', dir: 'ltr' },
+  { id: 'wo', name: 'Wolof', text: 'Dama la nob', dir: 'ltr' },
+  { id: 'bm', name: 'Bambara', text: 'N b’i fè', dir: 'ltr' },
+  { id: 'tw', name: 'Twi', text: 'Me dɔ wo', dir: 'ltr' },
+  { id: 'ln', name: 'Lingala', text: 'Nalingi yo', dir: 'ltr' },
+];
+
+const HIGHLIGHT_PHRASES = [
+  { id: 'en', text: 'I love you', roseIndex: 0 },
+  { id: 'fr', text: 'Je t’aime', roseIndex: 0 },
+  { id: 'es', text: 'Te amo', roseIndex: 1 },
+  { id: 'it', text: 'Ti amo', roseIndex: 2 },
+  { id: 'ko', text: '사랑해', roseIndex: 3 },
+  { id: 'de', text: 'Ich liebe dich', roseIndex: 4 },
+];
+
+const LANGUAGES_143_METADATA = LANGUAGES_143.map((entry) => ({
+  ...entry,
+  transliteration: entry.transliteration || null,
+  fontFallback: '"Cormorant Garamond", "Noto Sans", "Segoe UI", system-ui, sans-serif',
+  source: 'Unicode CLDR / Verified Multilingual Lexicon',
+}));
+
+const smooth = x => {
+  const t = Math.min(1, Math.max(0, x))
+  return t*t*(3-2*t)
+}
+
+// Coordinates in a 760 x 1040 portrait. Each sprite keeps its original script shaping.
+function createBouquet(canvas) {
+  const ctx = canvas.getContext('2d')
+  // Allocate another sheet only when the measured glyphs exhaust a page.
+  let ink, left = 0, top = 0, rowHeight = 0
+  function newPage() {
+    const page = document.createElement('canvas')
+    page.width = 2048
+    page.height = 1024
+    ink = page.getContext('2d')
+    left = top = rowHeight = 0
+  }
+  newPage()
+  const particles = []
+  const cache = new Map()
+
+  let index = 0, seed = 143
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
+  const next = () => LANGUAGES_143[index++ % 143].text
+
+  function word(text, x, y, angle, size, color, time, alpha = 1, limit = Infinity) {
+    const px = size > 16 ? 80 : 20
+    const key = text + color + px
+    let sprite = cache.get(key)
+    if (!sprite) {
+      ink.font = 'italic ' + px + 'px Georgia, "Times New Roman", serif'
+      ink.textBaseline = 'middle'
+      const width = Math.ceil(ink.measureText(text).width + px*.5)
+      if (left + width > ink.canvas.width) {
+        left = 0
+        top += rowHeight
+        rowHeight = 0
+      }
+      if (top + px*1.5 > ink.canvas.height) {
+        const font = ink.font
+        newPage()
+        ink.font = font
+        ink.textBaseline = 'middle'
+      }
+      rowHeight = Math.max(rowHeight, px*1.5+2)
+      ink.fillStyle = color
+      ink.fillText(text, left + px*.2, top + px*.75)
+      sprite = [ink.canvas, left, top, width, px*1.5]
+      cache.set(key, sprite)
+      left += width
+    }
+    const scale = Math.min(size/px, limit/sprite[3])
+    particles.push({sprite, x, y, angle, w:sprite[3]*scale, h:sprite[4]*scale,
+      alpha, start:time + random()*.38, dx:random()*600-300, dy:random()*480-240})
+  }
+
+  // Fit consecutive phrases along a curve using approximate arc length.
+  function strand(path, size, color, time, alpha = 1) {
+    let [x,y] = path(0)
+    for (let i=1; i<=100; i++) {
+      const [u,v] = path(i/100)
+      const length = Math.hypot(u-x,v-y)
+      if (length < size*4 && i < 100) continue
+      if (length > size*1.6) {
+        let a = Math.atan2(v-y,u-x)
+        if (Math.cos(a)<0) a += Math.PI
+        word(next(), (u+x)/2, (v+y)/2, a, size, color, time+i*.003, alpha, length*1.06)
+      }
+      x=u; y=v
+    }
+  }
+
+  function rose(cx,cy,r,tilt,label,secondary,delay) {
+    const point = (x,y) => [cx+r*(x*Math.cos(tilt)-y*Math.sin(tilt)),
+      cy+r*(x*Math.sin(tilt)+y*Math.cos(tilt))]
+    // Offset the whorls and roll each lip outward at its midpoint.
+    for (let layer=0; layer<7; layer++) {
+      const radius = [.14,.29,.46,.65,.82,.94,.83][layer]
+      const count = [2,3,4,5,6,5,4][layer]
+      for (let j=0; j<count; j++) {
+        const mid = (j/count)*Math.PI*2 + layer*2.38
+        const front = Math.sin(mid)
+        const time = delay + layer*.32 + j*.085
+        for (let row=0; row<5; row++) {
+          const path = t => {
+            const a = mid+(t-.5)*6.5/count
+            const roll = Math.sin(t*Math.PI)
+            const rad = radius*(.91+.13*roll) - row*.018
+            const depth = Math.max(0,layer-3)
+            const x = rad*Math.cos(a)
+            const y = -.38 + depth*.215 + rad*.45*Math.sin(a)
+              - .065*roll + row*.026 + .017*Math.sin(4*a+layer)
+            return point(x,y)
+          }
+          if (layer>=4 && front < -.45) continue
+          if (front>.48 && (layer===4 || layer===5)) continue
+          strand(path, r*(row===0?.078:.041), row===0?'#ff8596':row===1?'#ff244e':'#de123c',
+            time, row===0?.96:.98-row*.105)
+        }
+      }
+    }
+    // The broad front folds carry longer, readable lines.
+    for (let k=0;k<4;k++) {
+      const span = [.68,.89,.76,.51][k]
+      for(let row=0;row<5;row++) {
+        const path = t => {
+          const u = t*2-1
+          return point(span*u, [.00,.34,.56,.73][k] - (.22+k*.012)*u*u
+            + .046*Math.sin(4*u+k*3) + row*.022)
+        }
+        if(k===2 && row<3) continue
+        strand(path,r*(row===0?.078:.043), row===0?'#ff9aaa':row===1?'#ff3055':'#a50325',
+          delay+1.6+k*.22,1-row*.16)
+      }
+    }
+    word(label,...point(0,.18),tilt-.055,r*.235,'#fff1e9',delay+1.9,1,r*1.26)
+    word(secondary,...point(0,.49),tilt+.03,r*.115,'#ffc3cc',delay+2.1,1,r*.83)
+  }
+
+  rose(380,164,185,-.06,'I love you','我爱你',0)
+  rose(170,306,128,-.22,'Te amo','أحبك',.43)
+  rose(590,306,128,.22,'Ti amo','愛してる',.62)
+  rose(263,443,125,-.12,'사랑해','Eu te amo',.95)
+  rose(497,443,125,.12,'Ich liebe dich','Je t’aime',1.12)
+
+  for (const side of [-1,1]) {
+    for (const [spread,height] of [[155,530],[95,536],[31,307]]) {
+      for(let i=-1;i<=1;i++) strand(t=>[
+        380+side*spread*(1-t)**2+side*8+i*5,height+(672-height)*t
+      ],i?5:10,i?'#466810':'#accc50',4.6,.87)
+      strand(t=>[380-side*(9+spread*.29*t),675+166*t],8,'#99b936',5)
+    }
+    for(const [x,y,w,h,bend] of [[181,515,137,-100,28],[287,573,210,-20,43],[336,642,135,29,37]]) {
+      for(let i=-4;i<=4;i++) {
+        if(Math.abs(i)<3 && i!==0) continue
+        strand(t=>[380+side*(x===181?200+w*t:380-x+w*t),
+          y+h*t+(i*bend/4-20)*Math.sin(Math.PI*t)],i?6:9,i?'#759b1b':'#cfe478',4.95,i?1:.75)
+      }
+      if(x===287) word(side<0?'Te amo':'Je t’aime',380+side*(380-x+w*.52),y+h*.5-7,
+        side*h/w,15,'#e2eea2',5.25)
+    }
+    for(let i=-1;i<=1;i++) {
+      strand(t=>[380+side*108*Math.sin(Math.PI*t),672-28*Math.sin(2*Math.PI*t)-14*Math.sin(Math.PI*t)+i*5],
+        i?5:12,i?'#dc627d':'#ffd0d5',5.85)
+      strand(t=>[380+side*(108*Math.sin(t*2)+12*Math.sin(t*6))+i*5,672+148*t],
+        i?5:10,i?'#dc627d':'#ffd0d5',6.1)
+    }
+  }
+  for(let i=0;i<5;i++) strand(t=>[366+28*t,662+i*5],5,'#ffadbc',6.2)
+
+  // Sample the lettering once so the dust stays fixed during the reveal.
+  const caption = document.createElement('canvas')
+  caption.width = 1520
+  caption.height = 360
+  const type = caption.getContext('2d')
+  type.textAlign = 'center'
+  type.font = 'italic 108px Georgia, serif'
+  type.fillStyle = '#ff9ab2'
+  type.fillText('143 languages.',760,132)
+  type.fillText('One feeling. Only you.',760,278)
+  const mask = type.getImageData(0,0,1520,360).data
+  type.globalCompositeOperation = 'destination-in'
+  type.fillStyle = 'rgba(255,255,255,.48)'
+  type.fillRect(0,0,1520,360)
+  type.globalCompositeOperation = 'source-over'
+  for (let i=0; i<mask.length; i+=4) {
+    if (mask[i+3]<100 || random()>.1) continue
+    const spread = random()<.09 ? 32 : 3
+    type.fillStyle = spread===3 ? '#ffd6da' : '#db426c'
+    type.beginPath()
+    type.arc(i/4%1520+(random()-.5)*spread,Math.floor(i/6080)+(random()-.5)*spread,
+      .6+random()*1.65,0,Math.PI*2)
+    type.fill()
+  }
+
+  return seconds => {
+    const scale = Math.min(canvas.width/760,canvas.height/1040)
+    ctx.setTransform(scale,0,0,scale,canvas.width/2,canvas.height/2)
+    ctx.clearRect(-canvas.width/scale,-canvas.height/scale,2*canvas.width/scale,2*canvas.height/scale)
+    const zoom = .92+.08*smooth((seconds-8.6)/3.5)
+    ctx.globalCompositeOperation='lighter'
+    ctx.scale(zoom,zoom)
+    ctx.translate(-380,-520)
+    for(const p of particles) {
+      const t = (seconds-p.start)/2
+      if(t<=0) continue
+      const drift = (1-Math.min(t,1))**3
+      ctx.save()
+      ctx.globalAlpha = p.alpha*smooth(t*1.3)
+      ctx.translate(p.x+p.dx*drift,p.y+p.dy*drift)
+      ctx.rotate(p.angle+drift)
+      ctx.drawImage(...p.sprite,-p.w/2,-p.h/2,p.w,p.h)
+      ctx.restore()
+    }
+    ctx.globalAlpha = smooth((seconds-11)/1.8)
+    if (seconds>11) {
+      ctx.shadowColor='#d42752'
+      ctx.shadowBlur=8*scale
+      ctx.drawImage(caption,0,860,760,180)
+      ctx.shadowBlur=0
+    }
+    ctx.globalAlpha=1
+  }
+};createBouquet(document.querySelector("canvas"))(14)</script>

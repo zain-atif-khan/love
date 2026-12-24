@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
+</head>
+<body style="background:#000;color:#fff;">
+  <script>
+    window.__LANGUAGES_143__ = [{"id":"en","name":"English","text":"I love you","dir":"ltr"},{"id":"fr","name":"French","text":"Je t’aime","dir":"ltr"},{"id":"es","name":"Spanish","text":"Te amo","dir":"ltr"},{"id":"it","name":"Italian","text":"Ti amo","dir":"ltr"},{"id":"de","name":"German","text":"Ich liebe dich","dir":"ltr"},{"id":"pt","name":"Portuguese","text":"Eu te amo","dir":"ltr"},{"id":"ko","name":"Korean","text":"사랑해","dir":"ltr"},{"id":"zh","name":"Chinese (Mandarin)","text":"我爱你","dir":"ltr"},{"id":"ja","name":"Japanese","text":"愛してる","dir":"ltr"},{"id":"ar","name":"Arabic","text":"أحبك","dir":"rtl"},{"id":"ru","name":"Russian","text":"Я тебя люблю","dir":"ltr"},{"id":"hi","name":"Hindi","text":"मैं तुमसे प्यार करता हूँ","dir":"ltr"},{"id":"bn","name":"Bengali","text":"আমি তোমায় ভালোবাসি","dir":"ltr"},{"id":"ta","name":"Tamil","text":"நான் உன்னை காதலிக்கிறேன்","dir":"ltr"},{"id":"te","name":"Telugu","text":"నేను నిన్ను ప్రేమిస్తున్నాను","dir":"ltr"},{"id":"mr","name":"Marathi","text":"मी तुझ्यावर प्रेम करतो","dir":"ltr"},{"id":"gu","name":"Gujarati","text":"હું તને પ્રેમ કરું છું","dir":"ltr"},{"id":"kn","name":"Kannada","text":"ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ","dir":"ltr"},{"id":"ml","name":"Malayalam","text":"ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു","dir":"ltr"},{"id":"pa","name":"Punjabi","text":"ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ","dir":"ltr"},{"id":"ur","name":"Urdu","text":"میں تم سے پیار کرتا ہوں","dir":"rtl"},{"id":"ne","name":"Nepali","text":"म तिमीलाई माया गर्छु","dir":"ltr"},{"id":"si","name":"Sinhala","text":"මම ඔයාට ආදරෙයි","dir":"ltr"},{"id":"or","name":"Odia","text":"ମୁଁ ତୁମକୁ ଭଲ ପାଏ","dir":"ltr"},{"id":"as","name":"Assamese","text":"মই তোমাক ভাল পাওঁ","dir":"ltr"},{"id":"nl","name":"Dutch","text":"Ik hou van jou","dir":"ltr"},{"id":"sv","name":"Swedish","text":"Jag älskar dig","dir":"ltr"},{"id":"no","name":"Norwegian","text":"Jeg elsker deg","dir":"ltr"},{"id":"da","name":"Danish","text":"Jeg elsker dig","dir":"ltr"},{"id":"fi","name":"Finnish","text":"Minä rakastan sinua","dir":"ltr"},{"id":"is","name":"Icelandic","text":"Ég elska þig","dir":"ltr"},{"id":"pl","name":"Polish","text":"Kocham cię","dir":"ltr"},{"id":"cs","name":"Czech","text":"Miluji tě","dir":"ltr"},{"id":"sk","name":"Slovak","text":"Ľúbim ťa","dir":"ltr"},{"id":"hu","name":"Hungarian","text":"Szeretlek","dir":"ltr"},{"id":"ro","name":"Romanian","text":"Te iubesc","dir":"ltr"},{"id":"bg","name":"Bulgarian","text":"Обичам те","dir":"ltr"},{"id":"hr","name":"Croatian","text":"Volim te","dir":"ltr"},{"id":"sr","name":"Serbian","text":"Волим те","dir":"ltr"},{"id":"sl","name":"Slovenian","text":"Ljubim te","dir":"ltr"},{"id":"uk","name":"Ukrainian","text":"Я тебе кохаю","dir":"ltr"},{"id":"be","name":"Belarusian","text":"Я цябе кахаю","dir":"ltr"},{"id":"mk","name":"Macedonian","text":"Те сакам","dir":"ltr"},{"id":"sq","name":"Albanian","text":"Të dua","dir":"ltr"},{"id":"el","name":"Greek","text":"Σ’ αγαπώ","dir":"ltr"},{"id":"tr","name":"Turkish","text":"Seni seviyorum","dir":"ltr"},{"id":"he","name":"Hebrew","text":"אני אוהב אותך","dir":"rtl"},{"id":"fa","name":"Persian","text":"دوستت دارم","dir":"rtl"},{"id":"ku","name":"Kurdish","text":"Ez te hez dikim","dir":"ltr"},{"id":"ps","name":"Pashto","text":"زه تا سره مینه لرم","dir":"rtl"},{"id":"th","name":"Thai","text":"ฉันรักคุณ","dir":"ltr"},{"id":"vi","name":"Vietnamese","text":"Anh yêu em","dir":"ltr"},{"id":"id","name":"Indonesian","text":"Aku cinta kamu","dir":"ltr"},{"id":"ms","name":"Malay","text":"Saya cinta padamu","dir":"ltr"},{"id":"tl","name":"Filipino","text":"Mahal kita","dir":"ltr"},{"id":"km","name":"Khmer","text":"ខ្ញុំស្រឡាញ់អ្នក","dir":"ltr"},{"id":"lo","name":"Lao","text":"ຂ້ອຍຮັກເຈົ້າ","dir":"ltr"},{"id":"my","name":"Burmese","text":"ချစ်တယ်","dir":"ltr"},{"id":"sw","name":"Swahili","text":"Nakupenda","dir":"ltr"},{"id":"af","name":"Afrikaans","text":"Ek het jou lief","dir":"ltr"},{"id":"zu","name":"Zulu","text":"Ngiyakuthanda","dir":"ltr"},{"id":"xh","name":"Xhosa","text":"Ndiyakuthanda","dir":"ltr"},{"id":"yo","name":"Yoruba","text":"Mo nifẹ rẹ","dir":"ltr"},{"id":"ig","name":"Igbo","text":"A hụrụ m gị n’anya","dir":"ltr"},{"id":"ha","name":"Hausa","text":"Ina son ka","dir":"ltr"},{"id":"am","name":"Amharic","text":"እወድሃለሁ","dir":"ltr"},{"id":"so","name":"Somali","text":"Waan ku jeclahay","dir":"ltr"},{"id":"mg","name":"Malagasy","text":"Tiako ianao","dir":"ltr"},{"id":"ga","name":"Irish","text":"Taim i ngra leat","dir":"ltr"},{"id":"gd","name":"Scottish Gaelic","text":"Tha gaol agam ort","dir":"ltr"},{"id":"cy","name":"Welsh","text":"Rwy’n dy garu di","dir":"ltr"},{"id":"br","name":"Breton","text":"Da garout a ran","dir":"ltr"},{"id":"eu","name":"Basque","text":"Maite zaitut","dir":"ltr"},{"id":"ca","name":"Catalan","text":"T’estimo","dir":"ltr"},{"id":"gl","name":"Galician","text":"Quérote","dir":"ltr"},{"id":"oc","name":"Occitan","text":"T’aimi","dir":"ltr"},{"id":"lb","name":"Luxembourgish","text":"Ech hunn dech gär","dir":"ltr"},{"id":"fy","name":"Frisian","text":"Ik hâld fan dy","dir":"ltr"},{"id":"et","name":"Estonian","text":"Ma armastan sind","dir":"ltr"},{"id":"lv","name":"Latvian","text":"Es tevi mīlu","dir":"ltr"},{"id":"lt","name":"Lithuanian","text":"Aš tave myliu","dir":"ltr"},{"id":"mt","name":"Maltese","text":"Inħobbok","dir":"ltr"},{"id":"la","name":"Latin","text":"Te amo","dir":"ltr"},{"id":"eo","name":"Esperanto","text":"Mi amas vin","dir":"ltr"},{"id":"ka","name":"Georgian","text":"მიყვარხარ","dir":"ltr"},{"id":"hy","name":"Armenian","text":"Ես քեզ սիրում եմ","dir":"ltr"},{"id":"az","name":"Azerbaijani","text":"Səni sevirəm","dir":"ltr"},{"id":"kk","name":"Kazakh","text":"Мен сені жақсы көремін","dir":"ltr"},{"id":"uz","name":"Uzbek","text":"Men seni sevaman","dir":"ltr"},{"id":"ky","name":"Kyrgyz","text":"Мен сени сүйөм","dir":"ltr"},{"id":"tg","name":"Tajik","text":"Ман туро дӯст медорам","dir":"ltr"},{"id":"tk","name":"Turkmen","text":"Men seni söýýärin","dir":"ltr"},{"id":"mn","name":"Mongolian","text":"Би чамд хайртай","dir":"ltr"},{"id":"bo","name":"Tibetan","text":"ང་ཁྱོད་ལ་དགའ་པོ་ཡོད","dir":"ltr"},{"id":"jv","name":"Javanese","text":"Aku tresna marang kowe","dir":"ltr"},{"id":"su","name":"Sundanese","text":"Abdi bogoh ka anjeun","dir":"ltr"},{"id":"ceb","name":"Cebuano","text":"Gihigugma ko ikaw","dir":"ltr"},{"id":"ilo","name":"Ilocano","text":"Ay-ayaten ka","dir":"ltr"},{"id":"mi","name":"Maori","text":"Kei te aroha au ki a koe","dir":"ltr"},{"id":"sm","name":"Samoan","text":"Ou te alofa ia te oe","dir":"ltr"},{"id":"to","name":"Tongan","text":"Ofa atu","dir":"ltr"},{"id":"haw","name":"Hawaiian","text":"Aloha wau ia oe","dir":"ltr"},{"id":"fj","name":"Fijian","text":"Au domoni iko","dir":"ltr"},{"id":"ht","name":"Haitian Creole","text":"Mwen renmen ou","dir":"ltr"},{"id":"qu","name":"Quechua","text":"Kuyayki","dir":"ltr"},{"id":"gn","name":"Guarani","text":"Rohayhu","dir":"ltr"},{"id":"ay","name":"Aymara","text":"Munasmatwa","dir":"ltr"},{"id":"nah","name":"Nahuatl","text":"Nimitztlazohtla","dir":"ltr"},{"id":"chr","name":"Cherokee","text":"ᎬᎨᏳᎢ","dir":"ltr"},{"id":"nv","name":"Navajo","text":"Ayóó anííníshní","dir":"ltr"},{"id":"iu","name":"Inuktitut","text":"Nagligivagit","dir":"ltr"},{"id":"kl","name":"Greenlandic","text":"Asavakkit","dir":"ltr"},{"id":"fo","name":"Faroese","text":"Eg elski teg","dir":"ltr"},{"id":"se","name":"Northern Sami","text":"Mun ráhkistan du","dir":"ltr"},{"id":"co","name":"Corsican","text":"Ti tengu caru","dir":"ltr"},{"id":"sc","name":"Sardinian","text":"T’amo","dir":"ltr"},{"id":"vec","name":"Venetian","text":"Te vojo ben","dir":"ltr"},{"id":"nap","name":"Neapolitan","text":"Te voglio bene","dir":"ltr"},{"id":"scn","name":"Sicilian","text":"Ti vogghiu beni","dir":"ltr"},{"id":"ast","name":"Asturian","text":"Quiérote","dir":"ltr"},{"id":"rm","name":"Romansh","text":"Jau t’am","dir":"ltr"},{"id":"gsw","name":"Swiss German","text":"I ha di gärn","dir":"ltr"},{"id":"bar","name":"Bavarian","text":"I mog di","dir":"ltr"},{"id":"yi","name":"Yiddish","text":"איך האב דיר ליב","dir":"rtl"},{"id":"sd","name":"Sindhi","text":"مان توهان سان پيار ڪريان ٿو","dir":"rtl"},{"id":"ks","name":"Kashmiri","text":"بہ چھس ژے سیتۍ پیار کران","dir":"rtl"},{"id":"kok","name":"Konkani","text":"हांव तुजेर मोग करतां","dir":"ltr"},{"id":"sa","name":"Sanskrit","text":"अहं त्वां स्निह्यामि","dir":"ltr"},{"id":"dv","name":"Dhivehi","text":"އަހަރެން ކަލޭ ދެކެ ލޯބިވޭ","dir":"rtl"},{"id":"rw","name":"Kinyarwanda","text":"Ndagukunda","dir":"ltr"},{"id":"rn","name":"Kirundi","text":"Ndagukunda","dir":"ltr"},{"id":"lg","name":"Luganda","text":"Nkwagala","dir":"ltr"},{"id":"sn","name":"Shona","text":"Ndinokuda","dir":"ltr"},{"id":"ny","name":"Chichewa","text":"Ndimakukonda","dir":"ltr"},{"id":"st","name":"Sesotho","text":"Ke a o rata","dir":"ltr"},{"id":"tn","name":"Setswana","text":"Ke a go rata","dir":"ltr"},{"id":"ts","name":"Tsonga","text":"Ndza ku rhandza","dir":"ltr"},{"id":"ve","name":"Venda","text":"Ndi a ni funa","dir":"ltr"},{"id":"ss","name":"Swati","text":"Ngiyakutsandza","dir":"ltr"},{"id":"wo","name":"Wolof","text":"Dama la nob","dir":"ltr"},{"id":"bm","name":"Bambara","text":"N b’i fè","dir":"ltr"},{"id":"tw","name":"Twi","text":"Me dɔ wo","dir":"ltr"},{"id":"ln","name":"Lingala","text":"Nalingi yo","dir":"ltr"}];
+
+    function mulberry32(seed) {
+      let a = seed;
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // Layer C — Prominent highlighted hero phrases (1086x1448 measured coordinates)
+    const HERO_SLOTS = [
+      { id: 'en', highlightId: 0, text: 'I love you',    nx: 0.543, ny: 0.191, halfW: 0.105, halfH: 0.032, curve: 0.016, rot: -0.08, roseId: 0, order: [0.00, 0.22], introMid: [0.0, 0.08, 0.85] },
+      { id: 'fr', highlightId: 1, text: 'Je t’aime',     nx: 0.459, ny: 0.316, halfW: 0.070, halfH: 0.023, curve: 0.012, rot: -0.04, roseId: 0, order: [0.22, 0.36], introMid: [-0.22, -0.08, 0.72] },
+      { id: 'es', highlightId: 2, text: 'Te amo',        nx: 0.264, ny: 0.323, halfW: 0.064, halfH: 0.022, curve: 0.011, rot: -0.14, roseId: 1, order: [0.32, 0.48], introMid: [-0.42, 0.18, 0.65] },
+      { id: 'it', highlightId: 3, text: 'Ti amo',        nx: 0.798, ny: 0.326, halfW: 0.063, halfH: 0.022, curve: 0.011, rot: -0.13, roseId: 2, order: [0.36, 0.52], introMid: [0.42, 0.18, 0.65] },
+      { id: 'ko', highlightId: 4, text: '사랑해',         nx: 0.296, ny: 0.409, halfW: 0.054, halfH: 0.022, curve: 0.010, rot: -0.12, roseId: 3, order: [0.46, 0.62], introMid: [-0.28, -0.10, 0.68] },
+      { id: 'de', highlightId: 5, text: 'Ich liebe dich',nx: 0.607, ny: 0.413, halfW: 0.090, halfH: 0.024, curve: 0.014, rot: -0.13, roseId: 4, order: [0.50, 0.66], introMid: [0.28, -0.10, 0.68] },
+    ];
+
+    const ROSES = [
+      { id: 0, nx: 0.505, ny: 0.215, rx: 0.215, ry: 0.160, zBase: 0.16, order: [0.14, 0.38] },
+      { id: 1, nx: 0.255, ny: 0.335, rx: 0.175, ry: 0.125, zBase: 0.04, order: [0.32, 0.52] },
+      { id: 2, nx: 0.775, ny: 0.340, rx: 0.175, ry: 0.125, zBase: 0.02, order: [0.36, 0.56] },
+      { id: 3, nx: 0.315, ny: 0.460, rx: 0.160, ry: 0.120, zBase: 0.24, order: [0.46, 0.66] },
+      { id: 4, nx: 0.605, ny: 0.462, rx: 0.175, ry: 0.130, zBase: 0.26, order: [0.50, 0.70] },
+    ];
+
+    function normToWorld(nx, ny, z = 0) {
+      const aspect = 1086 / 1448;
+      const scale = 2.55;
+      const x = (nx - 0.50) * scale * aspect;
+      const y = (0.44 - ny) * scale;
+      return [x, y, z];
+    }
+
+    function nearHero(nx, ny, padX = 1.25, padY = 1.45) {
+      return HERO_SLOTS.some(
+        (h) => Math.abs(nx - h.nx) <= h.halfW * padX && Math.abs(ny - (h.ny - 0.004)) <= h.halfH * padY
+      );
+    }
+
+    function insideBouquetMask(nx, ny) {
+      if (ny < 0.065 || ny > 0.755) return false;
+      if (nx < 0.08 || nx > 0.92) return false;
+      if (ny < 0.15 && (nx < 0.26 || nx > 0.75)) return false;
+      if (ny > 0.61 && (nx < 0.18 || nx > 0.77)) return false;
+      for (const r of ROSES) {
+        const dx = (nx - r.nx) / (r.rx * 1.18);
+        const dy = (ny - r.ny) / (r.ry * 1.22);
+        if (dx * dx + dy * dy <= 1.0) return true;
+      }
+      if (ny >= 0.42 && ny <= 0.755) {
+        const halfSpread = ny < 0.62 ? 0.38 : 0.28 - (ny - 0.62) * 0.65;
+        if (Math.abs(nx - 0.48) <= halfSpread) return true;
+      }
+      return false;
+    }
+
+    window.generateBouquetBinary = async function () {
+      await document.fonts.ready;
+
+      const img = new Image();
+      img.src = '/ref_bouquet.jpg';
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+
+      const W = 543;
+      const H = 724;
+      const cvs = document.createElement('canvas');
+      cvs.width = W;
+      cvs.height = H;
+      const ctx = cvs.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, W, H);
+      const data = ctx.getImageData(0, 0, W, H).data;
+
+      const rand = mulberry32(2026143);
+      const pts = [];
+
+      const lumAt = (x, y) => {
+        const cx = Math.max(0, Math.min(W - 1, x));
+        const cy = Math.max(0, Math.min(H - 1, y));
+        const idx = (cy * W + cx) * 4;
+        return (0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]) / 255;
+      };
+
+      // -----------------------------------------------------------------------
+      // LAYER A — STRUCTURE PARTICLES (contours, petal edges, stems, leaves, ribbon)
+      // Deliberately sparse inside flat petal bodies so Layer B curved text reads clearly!
+      // -----------------------------------------------------------------------
+      const flowerPixels = [];
+      const greenPixels = [];
+      const ribbonPixels = [];
+
+      for (let y = 1; y < H - 1; y++) {
+        const ny = y / H;
+        for (let x = 1; x < W - 1; x++) {
+          const nx = x / W;
+          if (!insideBouquetMask(nx, ny)) continue;
+
+          const idx = (y * W + x) * 4;
+          const R = data[idx] / 255;
+          const G = data[idx + 1] / 255;
+          const B = data[idx + 2] / 255;
+          const lum = 0.299 * R + 0.587 * G + 0.114 * B;
+          if (lum < 0.065) continue;
+
+          const gx = lumAt(x + 1, y) - lumAt(x - 1, y);
+          const gy = lumAt(x, y + 1) - lumAt(x, y - 1);
+          const edge = Math.min(1.0, Math.hypot(gx, gy) * 4.0);
+
+          let bestRose = ROSES[0];
+          let bestDist = 999;
+          for (const r of ROSES) {
+            const d = Math.hypot((nx - r.nx) / r.rx, (ny - r.ny) / r.ry);
+            if (d < bestDist) {
+              bestDist = d;
+              bestRose = r;
+            }
+          }
+
+          const isRibbonZone = ny > 0.49 && ny < 0.75 && (R - G) > 0.11 && lum > 0.22;
+          const isGreenStemLeaf = !isRibbonZone && (ny > 0.43 || bestDist > 0.94) && (G >= R * 0.55 && G > B * 1.08 && R < 0.68 && lum > 0.06);
+          const isSparkleHalo = bestDist > 1.04 && bestDist < 1.30 && lum > 0.38 && edge > 0.38;
+
+          if (isSparkleHalo) {
+            if (rand() < 0.06) {
+              const [wx, wy, wz] = normToWorld(nx, ny, (rand() - 0.5) * 0.22);
+              pts.push({ sx: wx * 1.25, sy: wy + 0.1, sz: wz, mx: wx, my: wy, mz: wz, tx: wx, ty: wy, tz: wz, r: R, g: G, b: B, o0: 0.15 + rand() * 0.7, oDur: 0.15, size: 1.15, role: 5, hl: -1 });
+            }
+            continue;
+          }
+
+          if (isRibbonZone) {
+            if (rand() < 0.38 + 0.55 * edge) {
+              const [wx, wy] = normToWorld(nx, ny);
+              const wz = 0.14 + Math.cos((nx - 0.48) * 14) * 0.10 + lum * 0.04;
+              ribbonPixels.push({ wx, wy, wz, R, G, B, edge, nx, ny });
+            }
+            continue;
+          }
+
+          if (isGreenStemLeaf) {
+            if (rand() < 0.18 + 0.50 * edge + 0.18 * lum) {
+              const [wx, wy] = normToWorld(nx, ny);
+              const wz = 0.02 + lum * 0.07;
+              const gOut = Math.min(0.92, Math.max(G * 1.30, R * 1.12));
+              const rOut = Math.min(R * 0.56, gOut * 0.50);
+              const bOut = Math.max(0.06, B * 0.80);
+              greenPixels.push({ wx, wy, wz, R: rOut, G: gOut, B: bOut, edge, nx, ny });
+            }
+            continue;
+          }
+
+          if (bestDist <= 1.10) {
+            // Balanced velvety crimson rose body + bright contours (keeps roses lush & full, never empty dark shells!)
+            let keepProb = 0.10 + 0.48 * edge + 0.16 * lum;
+            let outR = R;
+            let outG = G;
+            let outB = B;
+
+            if (nearHero(nx, ny, 1.32, 1.65)) {
+              keepProb *= 0.48;
+              if (lum > 0.22 || G > 0.20) {
+                outR = Math.min(outR * 0.42, 0.36);
+                outG *= 0.06;
+                outB *= 0.10;
+              }
+            }
+
+            if (rand() < keepProb) {
+              const [wx, wy] = normToWorld(nx, ny);
+              const sphereZ = Math.sqrt(Math.max(0, 1.0 - Math.min(1, bestDist * bestDist))) * 0.24;
+              const wz = bestRose.zBase + sphereZ + lum * 0.06;
+              flowerPixels.push({ wx, wy, wz, R: outR, G: outG, B: outB, edge, rose: bestRose, nx, ny });
+            }
+          }
+        }
+      }
+
+      const subsample = (arr, maxN) => {
+        if (arr.length <= maxN) return arr;
+        arr.sort((a, b) => (b.edge + rand() * 0.30) - (a.edge + rand() * 0.30));
+        return arr.slice(0, maxN);
+      };
+
+      const finalFlower = subsample(flowerPixels, 24000); // Lush sculpted rose petals + curled centers
+      const finalGreen = subsample(greenPixels, 4600);
+      const finalRibbon = subsample(ribbonPixels, 1800);
+
+      for (const p of finalFlower) {
+        const [o0, o1] = p.rose.order;
+        pts.push({
+          sx: p.wx + (rand() - 0.5) * 0.72,
+          sy: p.wy + (rand() - 0.5) * 0.72 + 0.18,
+          sz: p.wz + (rand() - 0.5) * 0.60,
+          mx: p.wx, my: p.wy, mz: p.wz,
+          tx: p.wx, ty: p.wy, tz: p.wz,
+          r: Math.min(0.95, p.R),
+          g: p.G * 0.78,
+          b: p.B * 0.84,
+          o0: o0 + rand() * (o1 - o0) * 0.85,
+          oDur: 0.14,
+          size: 1.25 + p.edge * 0.40,
+          role: 0,
+          hl: -1,
+        });
+      }
+
+      for (const p of finalGreen) {
+        pts.push({
+          sx: p.wx + (rand() - 0.5) * 0.45,
+          sy: -0.98 - rand() * 0.25,
+          sz: p.wz + (rand() - 0.5) * 0.35,
+          mx: p.wx, my: p.wy, mz: p.wz,
+          tx: p.wx, ty: p.wy, tz: p.wz,
+          r: p.R, g: p.G, b: p.B,
+          o0: 0.62 + ((p.ny - 0.42) / 0.34) * 0.14,
+          oDur: 0.13,
+          size: 1.20 + p.edge * 0.35,
+          role: 3,
+          hl: -1,
+        });
+      }
+
+      for (const p of finalRibbon) {
+        pts.push({
+          sx: p.wx + (rand() - 0.5) * 0.50,
+          sy: p.wy - 0.25,
+          sz: p.wz + 0.30,
+          mx: p.wx, my: p.wy, mz: p.wz,
+          tx: p.wx, ty: p.wy, tz: p.wz,
+          r: 1.0, g: Math.max(0.54, p.G), b: Math.max(0.68, p.B),
+          o0: 0.78 + rand() * 0.12,
+          oDur: 0.12,
+          size: 1.20 + rand() * 0.35,
+          role: 4,
+          hl: -1,
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // GLYPH MASK SAMPLER
+      // -----------------------------------------------------------------------
+      const glyphCvs = document.createElement('canvas');
+      const glyphCtx = glyphCvs.getContext('2d', { willReadFrequently: true });
+
+      const sampleText = (text, cw, ch, fontPx, step) => {
+        glyphCvs.width = cw;
+        glyphCvs.height = ch;
+        glyphCtx.clearRect(0, 0, cw, ch);
+        glyphCtx.fillStyle = '#ffffff';
+        glyphCtx.textAlign = 'center';
+        glyphCtx.textBaseline = 'middle';
+        glyphCtx.font = `italic 600 ${fontPx}px "Cormorant Garamond", "Noto Sans", "Segoe UI", Georgia, serif`;
+        const m = glyphCtx.measureText(text).width;
+        if (m > cw * 0.88) {
+          const fit = Math.max(11, Math.floor((fontPx * cw * 0.88) / m));
+          glyphCtx.font = `italic 600 ${fit}px "Cormorant Garamond", "Noto Sans", "Segoe UI", Georgia, serif`;
+        }
+        glyphCtx.fillText(text, cw / 2, ch / 2);
+        const gd = glyphCtx.getImageData(0, 0, cw, ch).data;
+        const out = [];
+        for (let py = 0; py < ch; py += step) {
+          for (let px = 0; px < cw; px += step) {
+            const a = gd[(py * cw + px) * 4 + 3];
+            if (a > 80) {
+              out.push({ gx: (px / cw) * 2 - 1, gy: ((ch - py) / ch) * 2 - 1, a: a / 255 });
+            }
+          }
+        }
+        return out;
+      };
+
+      // Cache crisp step=1 glyphs for natural organic readable petal & leaf phrases
+      const smallGlyphCache = new Map();
+      const getSmallGlyph = (text) => {
+        if (!smallGlyphCache.has(text)) {
+          smallGlyphCache.set(text, sampleText(text, 220, 54, 30, 1));
+        }
+        return smallGlyphCache.get(text);
+      };
+
+      // -----------------------------------------------------------------------
+      // LAYER C — 6 HERO PHRASES (Clear, luminous blush-white)
+      // -----------------------------------------------------------------------
+      for (const slot of HERO_SLOTS) {
+        const rose = ROSES[slot.roseId];
+        const isMain = slot.highlightId === 0;
+        const gPts = sampleText(slot.text, isMain ? 440 : 320, isMain ? 110 : 84, isMain ? 62 : 44, 1);
+        const [o0, o1] = slot.order;
+        const [cxW, cyW] = normToWorld(slot.nx, slot.ny);
+        const aspect = 1086 / 1448;
+        const scale = 2.55;
+        const worldHalfW = slot.halfW * scale * aspect * (isMain ? 1.04 : 0.98);
+        const worldHalfH = slot.halfH * scale;
+        const cosR = Math.cos(-slot.rot);
+        const sinR = Math.sin(-slot.rot);
+
+        for (const gp of gPts) {
+          if (rand() > (isMain ? 0.36 : 0.42)) continue;
+          const lx = gp.gx * worldHalfW + (rand() - 0.5) * 0.002;
+          const ly = gp.gy * worldHalfH + (gp.gx * gp.gx - 0.3) * slot.curve + (rand() - 0.5) * 0.002;
+          const tx = cxW + lx * cosR - ly * sinR;
+          const ty = cyW + lx * sinR + ly * cosR;
+          const distR = Math.hypot((slot.nx + gp.gx * slot.halfW - rose.nx) / rose.rx, (slot.ny - gp.gy * slot.halfH - rose.ny) / rose.ry);
+          const sphereZ = Math.sqrt(Math.max(0, 1.0 - Math.min(1, distR * distR))) * 0.24;
+          const tz = rose.zBase + sphereZ + 0.095;
+
+          const midScale = isMain ? 0.56 : 0.28;
+          const mx = slot.introMid[0] + gp.gx * midScale + (rand() - 0.5) * 0.005;
+          const my = slot.introMid[1] + gp.gy * (midScale * 0.26) + (rand() - 0.5) * 0.005;
+          const mz = slot.introMid[2];
+
+          pts.push({
+            sx: mx + (rand() - 0.5) * 0.8,
+            sy: my + (rand() - 0.5) * 0.7,
+            sz: mz + (rand() - 0.5) * 0.45,
+            mx, my, mz, tx, ty, tz,
+            r: 1.0, g: 0.90, b: 0.94,
+            o0,
+            oDur: Math.max(0.09, o1 - o0),
+            size: isMain ? 1.55 : 1.40,
+            role: 1,
+            hl: slot.highlightId,
+          });
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // LAYER B — WIDESPREAD CURVED TEXT CLUSTERS ACROSS ALL 5 ROSES, LEAVES & STEMS
+      // Every rose petal ring, leaf, stem & ribbon visibly showcases readable multilingual phrases!
+      // -----------------------------------------------------------------------
+      const allLangs = window.__LANGUAGES_143__;
+      let langIdx = 0;
+
+      const pickLang = (allowEnglishRepeat = true) => {
+        // Ensure every single one of the 143 unique translations is used first before cycling/repeating English!
+        if (langIdx < allLangs.length) {
+          return allLangs[langIdx++];
+        }
+        const cursor = langIdx++;
+        if (allowEnglishRepeat && (cursor % 4 === 0)) return allLangs[0]; // visible English rhythm
+        return allLangs[cursor % allLangs.length];
+      };
+
+      const addCurvedPhraseCluster = ({
+        lang, cxNorm, cyNorm, halfWNorm, halfHNorm, rotRad, curveAmt, roseZ,
+        o0, rCol, gCol, bCol, pointSize, introPos, keepDensity = 0.62,
+      }) => {
+        const gPts = getSmallGlyph(lang.text);
+        if (!gPts.length) return;
+        const [cxW, cyW] = normToWorld(cxNorm, cyNorm);
+        const aspect = 1086 / 1448;
+        const scale = 2.55;
+        const wHalf = halfWNorm * scale * aspect;
+        const hHalf = halfHNorm * scale;
+        const cosR = Math.cos(rotRad);
+        const sinR = Math.sin(rotRad);
+
+        for (let i = 0; i < gPts.length; i++) {
+          if (rand() > keepDensity) continue;
+          const gp = gPts[i];
+          const lx = gp.gx * wHalf;
+          const ly = gp.gy * hHalf + (gp.gx * gp.gx - 0.33) * curveAmt;
+          const tx = cxW + lx * cosR - ly * sinR;
+          const ty = cyW + lx * sinR + ly * cosR;
+          const tz = roseZ + 0.035;
+
+          const mx = introPos[0] + gp.gx * 0.14;
+          const my = introPos[1] + gp.gy * 0.035;
+          const mz = introPos[2];
+
+          pts.push({
+            sx: mx + (rand() - 0.5) * 0.9,
+            sy: my + (rand() - 0.5) * 0.8,
+            sz: mz + (rand() - 0.5) * 0.4,
+            mx, my, mz, tx, ty, tz,
+            r: rCol, g: gCol, b: bCol,
+            o0,
+            oDur: 0.11,
+            size: pointSize,
+            role: 2,
+            hl: -1,
+          });
+        }
+      };
+
+      // 1. Curved Petal Phrase Arcs woven inside & across all 5 roses (~155 crisp legible phrases, no wireframe outline rings!)
+      ROSES.forEach((rose, rIdx) => {
+        const rings = [
+          { radF: 0.28, count: 5, hW: 0.048, hH: 0.015, bCol: [1.00, 0.56, 0.72], ptSz: 1.25 },
+          { radF: 0.52, count: 9, hW: 0.058, hH: 0.017, bCol: [1.00, 0.68, 0.80], ptSz: 1.28 },
+          { radF: 0.74, count: 12, hW: 0.062, hH: 0.018, bCol: [1.00, 0.74, 0.86], ptSz: 1.30 },
+        ];
+
+        rings.forEach((ring, rgIdx) => {
+          for (let k = 0; k < ring.count; k++) {
+            const ang = (k / ring.count) * Math.PI * 2 + rgIdx * 0.42 + rIdx * 0.25;
+            const nx = rose.nx + Math.cos(ang) * rose.rx * ring.radF;
+            const ny = rose.ny + Math.sin(ang) * rose.ry * ring.radF;
+            if (!insideBouquetMask(nx, ny) || nearHero(nx, ny, 1.35, 1.70)) continue;
+
+            // Gentle natural tilt following petal bowl curvature
+            let rot = -ang + Math.PI / 2;
+            while (rot > Math.PI * 0.35) rot -= Math.PI;
+            while (rot < -Math.PI * 0.35) rot += Math.PI;
+
+            const lang = pickLang(true);
+            const [oStart, oEnd] = rose.order;
+            const zSurf = rose.zBase + Math.sqrt(Math.max(0, 1.0 - ring.radF * ring.radF)) * 0.24 + 0.025;
+
+            addCurvedPhraseCluster({
+              lang,
+              cxNorm: nx,
+              cyNorm: ny,
+              halfWNorm: ring.hW,
+              halfHNorm: ring.hH,
+              rotRad: rot,
+              curveAmt: Math.sin(ang) >= 0 ? -0.010 : 0.010,
+              roseZ: zSurf,
+              o0: oStart + (rgIdx / 3) * (oEnd - oStart) * 0.8 + (k / ring.count) * 0.04,
+              rCol: ring.bCol[0],
+              gCol: ring.bCol[1],
+              bCol: ring.bCol[2],
+              pointSize: ring.ptSz,
+              introPos: [(rand() - 0.5) * 0.7, 0.2 + (rand() - 0.5) * 0.5, 0.55],
+              keepDensity: 0.42,
+            });
+          }
+        });
+      });
+
+      // 2. Curved Green Leaf & Stem Text Clusters (~36 legible green phrases along leaves & stems!)
+      const leafAndStemSlots = [
+        { nx: 0.21, ny: 0.49, rot: 0.35, hW: 0.052 },
+        { nx: 0.25, ny: 0.53, rot: 0.42, hW: 0.048 },
+        { nx: 0.75, ny: 0.51, rot: -0.35, hW: 0.052 },
+        { nx: 0.71, ny: 0.56, rot: -0.45, hW: 0.048 },
+        { nx: 0.39, ny: 0.54, rot: 1.15, hW: 0.046 },
+        { nx: 0.45, ny: 0.58, rot: 1.38, hW: 0.048 },
+        { nx: 0.51, ny: 0.56, rot: 1.52, hW: 0.048 },
+        { nx: 0.57, ny: 0.57, rot: -1.30, hW: 0.048 },
+        { nx: 0.47, ny: 0.67, rot: 1.45, hW: 0.048 },
+        { nx: 0.52, ny: 0.69, rot: -1.42, hW: 0.048 },
+      ];
+      leafAndStemSlots.forEach((slot, sIdx) => {
+        for (let rep = 0; rep < 2; rep++) {
+          const lang = pickLang(false);
+          addCurvedPhraseCluster({
+            lang,
+            cxNorm: slot.nx + (rep - 0.5) * 0.025,
+            cyNorm: slot.ny + (rep - 0.5) * 0.025,
+            halfWNorm: slot.hW,
+            halfHNorm: 0.013,
+            rotRad: slot.rot,
+            curveAmt: 0.008,
+            roseZ: 0.08,
+            o0: 0.64 + (sIdx / leafAndStemSlots.length) * 0.14,
+            rCol: 0.56, gCol: 0.90, bCol: 0.42,
+            pointSize: 1.10,
+            introPos: [0, -0.35, 0.45],
+            keepDensity: 0.62,
+          });
+        }
+      });
+
+      // 3. Blush-Pink Ribbon Phrase Clusters along the wrapping swirl
+      const ribbonSlots = [
+        { nx: 0.35, ny: 0.59, rot: -0.35 },
+        { nx: 0.49, ny: 0.63, rot: -0.22 },
+        { nx: 0.61, ny: 0.60, rot: 0.25 },
+        { nx: 0.46, ny: 0.68, rot: -0.18 },
+      ];
+      ribbonSlots.forEach((slot, i) => {
+        const lang = pickLang(true);
+        addCurvedPhraseCluster({
+          lang,
+          cxNorm: slot.nx,
+          cyNorm: slot.ny,
+          halfWNorm: 0.050,
+          halfHNorm: 0.013,
+          rotRad: slot.rot,
+          curveAmt: 0.012,
+          roseZ: 0.22,
+          o0: 0.80 + i * 0.03,
+          rCol: 1.0, gCol: 0.78, bCol: 0.88,
+          pointSize: 1.12,
+          introPos: [0, -0.45, 0.55],
+          keepDensity: 0.62,
+        });
+      });
+
+      // Ensure any remaining languages among 143 that weren't picked yet are also included on outer petals
+      while (langIdx < allLangs.length) {
+        const lang = allLangs[langIdx++];
+        const rose = ROSES[langIdx % ROSES.length];
+        const ang = (langIdx * 2.399) % (Math.PI * 2);
+        const nx = rose.nx + Math.cos(ang) * rose.rx * 0.74;
+        const ny = rose.ny + Math.sin(ang) * rose.ry * 0.74;
+        if (!nearHero(nx, ny, 1.35, 1.70)) {
+          addCurvedPhraseCluster({
+            lang,
+            cxNorm: nx,
+            cyNorm: ny,
+            halfWNorm: 0.052,
+            halfHNorm: 0.014,
+            rotRad: 0,
+            curveAmt: 0.01,
+            roseZ: rose.zBase + 0.14,
+            o0: 0.22 + (langIdx / allLangs.length) * 0.48,
+            rCol: 1.0, gCol: 0.62, bCol: 0.76,
+            pointSize: 1.10,
+            introPos: [0, 0.2, 0.5],
+            keepDensity: 0.60,
+          });
+        }
+      }
+
+      // Pack binary buffer
+      const count = pts.length;
+      const buf = new ArrayBuffer(4 + count * 17 * 4);
+      new Uint32Array(buf, 0, 1)[0] = count;
+      const f = new Float32Array(buf, 4);
+      for (let i = 0; i < count; i++) {
+        const p = pts[i];
+        const base = i * 17;
+        f[base] = p.sx; f[base + 1] = p.sy; f[base + 2] = p.sz;
+        f[base + 3] = p.mx; f[base + 4] = p.my; f[base + 5] = p.mz;
+        f[base + 6] = p.tx; f[base + 7] = p.ty; f[base + 8] = p.tz;
+        f[base + 9] = p.r; f[base + 10] = p.g; f[base + 11] = p.b;
+        f[base + 12] = p.o0; f[base + 13] = p.oDur;
+        f[base + 14] = p.size; f[base + 15] = p.role; f[base + 16] = p.hl;
+      }
+
+      const resp = await fetch('/save_bin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: buf,
+      });
+      return {
+        count,
+        uniqueLangsPlaced: Math.min(langIdx, allLangs.length),
+        structureCount: finalFlower.length + finalGreen.length + finalRibbon.length,
+        bytes: buf.byteLength,
+        savedOk: resp.ok,
+      };
+    };
+  </script>
+</body>
+</html>

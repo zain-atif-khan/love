@@ -174,11 +174,6 @@ export function OurSpecialDates({ experienceId, theme, onBack }) {
           {SPECIAL_DATES_CONFIG.heading}
         </h1>
         <p className="text-base m-0 opacity-75">{SPECIAL_DATES_CONFIG.subtitle}</p>
-        {SPECIAL_DATES_CONFIG.isPlaceholderDates && (
-          <p className="text-[11px] uppercase tracking-[0.16em] mt-4 opacity-45">
-            Development placeholder dates — saved additions stay on this device
-          </p>
-        )}
       </header>
 
       {/* Next Upcoming Occasion Hero */}

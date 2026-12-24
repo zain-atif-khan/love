@@ -151,9 +151,6 @@ export function OurFutureBucketList({ experienceId, theme, onBack }) {
           {BUCKET_LIST_CONFIG.heading}
         </h1>
         <p className="text-base m-0 opacity-75">{BUCKET_LIST_CONFIG.subtitle}</p>
-        <p className="text-[11px] uppercase tracking-[0.16em] mt-4 opacity-45">
-          Saved locally on this device — sync requires the future backend
-        </p>
       </header>
 
       {/* Progress Line */}

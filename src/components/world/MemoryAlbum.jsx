@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { MEMORY_ALBUM_CONFIG } from '../../config/memoriesConfig';
 import { loadFeatureProgress, saveFeatureProgress } from '../../utils/worldProgressStorage';
 import { worldAudio } from '../../audio/worldAudioManager';
+import { trackMedia } from '../../audio/temporaryMute';
 
 export function MemoryAlbum({
   experienceId,
@@ -20,6 +21,15 @@ export function MemoryAlbum({
   const [turning, setTurning] = useState(false);
   const [lightboxPhoto, setLightboxPhoto] = useState(null);
   const videoRef = useRef(null);
+  const attachVideo = React.useCallback(video => {
+    videoRef.current = video;
+    if (!video) return;
+    const release = trackMedia(video);
+    return () => {
+      release();
+      videoRef.current = null;
+    };
+  }, []);
   const prevVolRef = useRef(null);
 
   const reducedMotion = useMemo(() => {
@@ -173,7 +183,7 @@ export function MemoryAlbum({
               <div className="space-y-4">
                 {page.videoUrl ? (
                   <video
-                    ref={videoRef}
+                    ref={attachVideo}
                     src={page.videoUrl}
                     poster={page.posterUrl || undefined}
                     controls

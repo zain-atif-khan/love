@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { trackMedia } from './temporaryMute';
 import { AUDIO_CONFIG } from '../config/audioConfig';
 
 class SoundtrackManager {
@@ -75,6 +76,7 @@ class SoundtrackManager {
       audio.volume = 0.05;
       this.currentVolume = 0.05;
       this.audio = audio;
+      trackMedia(audio);
 
       // Handle natural end or unexpected pauses
       audio.addEventListener('ended', () => {

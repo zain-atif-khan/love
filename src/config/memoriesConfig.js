@@ -1,32 +1,3 @@
-/**
- * Centralized Memory Configuration for Section 7 — Universe of Memories.
- *
- * Replace the placeholder titles, dates, locations, messages, and photo URLs
- * below with each customer's real memories without modifying any component code.
- */
-
-function createPlaceholderPhotoDataUri(label, subtitle) {
-  const safeLabel = String(label).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const safeSubtitle = String(subtitle).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000">
-    <defs>
-      <radialGradient id="g" cx="50%" cy="42%" r="65%">
-        <stop offset="0%" stop-color="#221118" />
-        <stop offset="100%" stop-color="#050304" />
-      </radialGradient>
-    </defs>
-    <rect width="800" height="1000" fill="url(#g)" />
-    <rect x="36" y="36" width="728" height="928" fill="none" stroke="rgba(244,152,176,0.22)" stroke-width="1" />
-    <circle cx="400" cy="430" r="2.5" fill="rgba(244,152,176,0.85)" />
-    <circle cx="340" cy="390" r="1.2" fill="rgba(255,255,255,0.45)" />
-    <circle cx="470" cy="370" r="1.4" fill="rgba(244,152,176,0.55)" />
-    <circle cx="430" cy="495" r="1.1" fill="rgba(255,255,255,0.35)" />
-    <text x="400" y="515" text-anchor="middle" fill="rgba(244,152,176,0.80)" font-family="Georgia, serif" font-style="italic" font-size="22" letter-spacing="2">${safeLabel}</text>
-    <text x="400" y="555" text-anchor="middle" fill="rgba(255,255,255,0.40)" font-family="Georgia, serif" font-size="14" letter-spacing="3">${safeSubtitle}</text>
-  </svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
-
 export const UNIVERSE_CONFIG = {
   openingLines: [
     'Of all the moments in my life,',
@@ -54,7 +25,7 @@ export const TWO_LIVES_CONFIG = {
 export const VOICE_CONFESSION_CONFIG = {
   // REQUIRED: Replace with the customer's real recorded voice file (30–60s recommended),
   // e.g. '/voice_confession.mp3'. No AI or synthetic voice is included.
-  audioUrl: null,
+  audioUrl: '/voice_confession.wav',
   openingLines: [
     "I've written so many words for you,",
     'but some things are better said than written.',
@@ -85,6 +56,46 @@ export const FINAL_PROPOSAL_CONFIG = {
     'my favourite dream came true.',
   ],
   pauseMessage: 'Take all the time you need.',
+  notYetLabel: 'Not yet',
+  notYetPositions: [
+    { id: 'upper-right', top: '20%', right: '8%', left: 'auto', bottom: 'auto' },
+    { id: 'upper-left', top: '20%', left: '8%', right: 'auto', bottom: 'auto' },
+    { id: 'lower-right', bottom: '18%', right: '8%', left: 'auto', top: 'auto' },
+    { id: 'lower-left', bottom: '18%', left: '8%', right: 'auto', top: 'auto' },
+    { id: 'middle-right', top: '48%', right: '7%', left: 'auto', bottom: 'auto' },
+  ],
+  cuteMessages: [
+    'One more little moment?',
+    "Wait, there's more love!",
+    'My heart is doing little somersaults.',
+    'A tiny plot twist!',
+    'Even the stars are smiling.',
+    'My heart has butterflies.',
+    "You're my favourite distraction.",
+    'This heart has a lot to say.',
+    'Sending you a little virtual hug.',
+    'A little more magic?',
+    'Look at these butterflies!',
+    'My heart is being dramatic again.',
+    "You're making me blush.",
+    'A little pause for cuteness.',
+    'This is my favourite moment.',
+    'Imagine me smiling right now.',
+    'The stars wrote us a little story.',
+    'My heart forgot its lines.',
+    'A thousand little butterflies.',
+    "Here's another tiny heart.",
+    'This moment deserves a smile.',
+    'My favourite person, right here.',
+    'A little sparkle, just for you.',
+    'My heart is dancing.',
+    'You make ordinary things magical.',
+    'A little extra love.',
+    'Take your time, beautiful.',
+    'No rush, just butterflies.',
+    "Whatever you choose, you're special.",
+    'Every beautiful story deserves its own pace.',
+  ],
   particleColor: '#f498b0',
 };
 
@@ -125,17 +136,18 @@ export const OUR_LITTLE_WORLD_CONFIG = {
     heading: 'Our song',
     title: 'Your chosen song',
     artist: 'Add authorized audio source',
-    audioUrl: null,
+    audioUrl: '/voice_confession.wav',
     artworkUrl: null,
     defaultRepeat: true,
     defaultVolume: 0.65,
   },
   theme: {
-    ivory: '#FAF5ED',
-    blush: '#EBD1D5',
-    burgundy: '#79263C',
-    brown: '#382426',
-    gold: '#C29B75',
+    ivory: '#000000',
+    blush: 'rgba(244, 152, 176, 0.20)',
+    burgundy: '#f498b0',
+    brown: 'rgba(255, 240, 245, 0.88)',
+    gold: 'rgba(244, 152, 176, 0.55)',
+    crimson: '#b51d3f',
   },
   navigationGroups: [
     {
@@ -347,7 +359,7 @@ export const SOUNDTRACK_CONFIG = {
       memory: 'The song we will always come back to.',
       occasion: 'Our song',
       date: null,
-      audioUrl: null,
+      audioUrl: '/voice_confession.wav',
       externalUrl: null,
       artworkUrl: null,
       isPrimary: true,
@@ -359,7 +371,7 @@ export const SOUNDTRACK_CONFIG = {
       memory: 'The song playing quietly while the city lights drifted past.',
       occasion: 'First drive',
       date: null,
-      audioUrl: null,
+      audioUrl: '/voice_confession.wav',
       externalUrl: null,
       artworkUrl: null,
     },
@@ -370,7 +382,7 @@ export const SOUNDTRACK_CONFIG = {
       memory: 'The melody that still brings me straight back to our first long call.',
       occasion: 'First conversation',
       date: null,
-      audioUrl: null,
+      audioUrl: '/voice_confession.wav',
       externalUrl: null,
       artworkUrl: null,
     },
@@ -381,7 +393,7 @@ export const SOUNDTRACK_CONFIG = {
       memory: 'Replace with the song you both know every single word to.',
       occasion: 'Everywhere',
       date: null,
-      audioUrl: null,
+      audioUrl: '/voice_confession.wav',
       externalUrl: null,
       artworkUrl: null,
     },
@@ -721,55 +733,36 @@ export const FUTURE_LETTER_CONFIG = {
   letterSignature: 'With all the love we have today',
 };
 
+// Section 7 only. Fictional dates for Aarav and Meera. Photo credits in public/universe/SOURCES.md.
 export const MEMORIES_CONFIG = [
   {
-    id: 'memory-1',
-    title: 'The day we met',
-    date: '[Add Date — e.g. 14 Feb 2023]',
-    location: '[Optional Location]',
-    message: 'Replace with a short note about the moment your paths first crossed.',
-    photo: createPlaceholderPhotoDataUri('Memory Photograph Placeholder 01', 'REPLACE WITH COUPLE PHOTO'),
-    isPlaceholder: true,
-    starPosition: [-1.45, 0.55, -2.5],
+    id: 'memory-1', layout: 'left', date: '14 February 2023',
+    title: 'The day we met.',
+    message: "I didn't know that one ordinary day would become the beginning of everything.",
+    photo: '/universe/5910735.jpg', alt: 'A first smile over coffee at an outdoor table.',
   },
   {
-    id: 'memory-2',
-    title: 'Our first conversation',
-    date: '[Add Date]',
-    location: '[Optional Location]',
-    message: 'Replace with a short note about the words that stayed with you.',
-    photo: createPlaceholderPhotoDataUri('Memory Photograph Placeholder 02', 'REPLACE WITH COUPLE PHOTO'),
-    isPlaceholder: true,
-    starPosition: [1.35, 0.72, -5.2],
+    id: 'memory-2', layout: 'right', date: '15 February 2023',
+    title: 'Our first conversation.',
+    message: 'I remember wanting the conversation to last a little longer. Somehow, talking to you felt like coming home.',
+    photo: '/universe/5910742.jpg', alt: 'A couple listening to each other in a bakery.',
   },
   {
-    id: 'memory-3',
-    title: 'The first time we laughed together',
-    date: '[Add Date]',
-    location: '[Optional Location]',
-    message: 'Replace with a short note about that unforgettable laugh.',
-    photo: createPlaceholderPhotoDataUri('Memory Photograph Placeholder 03', 'REPLACE WITH COUPLE PHOTO'),
-    isPlaceholder: true,
-    starPosition: [-1.15, -0.35, -8.0],
+    id: 'memory-3', layout: 'wide', date: '19 February 2023',
+    title: 'The first time we laughed together.',
+    message: 'If happiness had a sound, it would be your laugh.',
+    photo: '/universe/5910748.jpg', alt: 'A shared laugh across the caf? table.',
   },
   {
-    id: 'memory-4',
-    title: 'The moment I knew',
-    date: '[Add Date]',
-    location: '[Optional Location]',
-    message: 'Replace with a short note about when everything quietly became clear.',
-    photo: createPlaceholderPhotoDataUri('Memory Photograph Placeholder 04', 'REPLACE WITH COUPLE PHOTO'),
-    isPlaceholder: true,
-    starPosition: [1.20, -0.45, -10.8],
+    id: 'memory-4', layout: 'offset', date: '27 May 2023',
+    title: 'The moment I knew.',
+    message: 'Somewhere between all those little moments, you became my favourite person.',
+    photo: '/universe/5910985.jpg', alt: 'Leaning together on a park bench at dusk.',
   },
   {
-    id: 'memory-5',
-    title: 'My favourite memory of us',
-    date: '[Add Date]',
-    location: '[Optional Location]',
-    message: 'Replace with a short note about the memory you want to keep forever.',
-    photo: createPlaceholderPhotoDataUri('Memory Photograph Placeholder 05', 'REPLACE WITH COUPLE PHOTO'),
-    isPlaceholder: true,
-    starPosition: [0.0, 0.28, -13.6],
+    id: 'memory-5', layout: 'center', date: '20 August 2023',
+    title: 'My favourite memory of us.',
+    message: 'I would live this day a thousand times, just to experience it with you again.',
+    photo: '/universe/5910930.jpg', alt: 'An embrace beneath the trees on a trip together.',
   },
-];
+]

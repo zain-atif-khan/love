@@ -1,4 +1,5 @@
 import { soundtrack } from './soundtrackManager';
+import { trackMedia } from './temporaryMute';
 
 /**
  * Shared persistent audio controller exclusively for Section 12 — Our Little World.
@@ -39,6 +40,7 @@ class WorldAudioManager {
     audio.addEventListener('ended', notify);
 
     this.audio = audio;
+    this.untrack = trackMedia(audio);
     this.emit();
     return audio;
   }
@@ -109,6 +111,7 @@ class WorldAudioManager {
       this.audio.currentTime = 0;
       this.audio.src = '';
       this.audio = null;
+      this.untrack();
     }
     this.url = null;
     this.emit();

@@ -135,16 +135,16 @@ export function OurLittleWorld({ config = OUR_LITTLE_WORLD_CONFIG, onBackToStory
         color: theme.brown,
         fontFamily: "'Manrope', system-ui, sans-serif",
         backgroundImage:
-          'radial-gradient(rgba(121, 38, 60, 0.03) 1px, transparent 0)',
-        backgroundSize: '28px 28px',
+          'radial-gradient(rgba(244, 152, 176, 0.04) 1px, transparent 0)',
+        backgroundSize: '32px 32px',
       }}
     >
       {/* Minimal Editorial Header */}
       <header
         className="sticky top-0 z-30 w-full backdrop-blur-sm border-b"
         style={{
-          backgroundColor: 'rgba(250, 245, 237, 0.90)',
-          borderColor: 'rgba(194, 155, 117, 0.28)',
+          backgroundColor: 'rgba(0, 0, 0, 0.88)',
+          borderColor: 'rgba(244, 152, 176, 0.18)',
         }}
       >
         <div className="max-w-5xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
@@ -387,11 +387,6 @@ export function OurLittleWorld({ config = OUR_LITTLE_WORLD_CONFIG, onBackToStory
           </p>
 
           {/* Live Relationship Counter */}
-          {config.isPlaceholderDate && (
-            <p className="text-[11px] uppercase tracking-[0.16em] mb-5 opacity-45">
-              Development placeholder date — update in memoriesConfig.js
-            </p>
-          )}
 
           <div
             className="w-full max-w-3xl border-y py-8 sm:py-10"
@@ -442,8 +437,8 @@ export function OurLittleWorld({ config = OUR_LITTLE_WORLD_CONFIG, onBackToStory
           <div
             className="w-full max-w-xl p-6 sm:p-8 border"
             style={{
-              backgroundColor: 'rgba(235, 209, 213, 0.22)',
-              borderColor: 'rgba(194, 155, 117, 0.32)',
+              backgroundColor: 'rgba(244, 152, 176, 0.04)',
+              borderColor: 'rgba(244, 152, 176, 0.20)',
             }}
           >
             <p

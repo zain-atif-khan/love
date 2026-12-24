@@ -73,35 +73,42 @@ export function OpenWhenLetters({
       {activeLetter ? (
         <div className="max-w-2xl mx-auto">
           <div
-            className="relative p-8 sm:p-12 border overflow-y-auto max-h-[75vh]"
+            className="relative px-10 sm:px-16 py-12 sm:py-16 overflow-y-auto max-h-[78vh] mx-auto"
             style={{
-              backgroundColor: '#FFFBF4',
-              borderColor: 'rgba(194, 155, 117, 0.45)',
-              boxShadow: '0 24px 60px rgba(56, 36, 38, 0.12)',
+              backgroundColor: '#000000',
+              backgroundImage: "url('/aged_parchment.jpg')",
+              backgroundSize: '100% 100%',
+              backgroundRepeat: 'no-repeat',
               opacity: letterVisible ? 1 : 0,
               transform: letterVisible ? 'translateY(0) scale(1)' : 'translateY(28px) scale(0.96)',
               transition: reducedMotion ? 'none' : 'opacity 0.55s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)',
             }}
           >
-            <p className="text-xs uppercase tracking-[0.2em] m-0 mb-6 opacity-50">
+            <p
+              className="text-xs uppercase tracking-[0.2em] m-0 mb-6"
+              style={{ color: '#4a2e1a', opacity: 0.78 }}
+            >
               {activeLetter.label}
               {activeLetter.date ? ` · ${activeLetter.date}` : ''}
             </p>
 
             {activeLetter.photo && (
-              <div className="mb-6 overflow-hidden border" style={{ borderColor: 'rgba(194, 155, 117, 0.3)' }}>
+              <div className="mb-6 overflow-hidden border" style={{ borderColor: 'rgba(74, 46, 26, 0.30)' }}>
                 <img src={activeLetter.photo} alt={activeLetter.label} className="w-full h-auto block" />
               </div>
             )}
 
             <p
-              className="text-2xl sm:text-3xl m-0 mb-5"
-              style={{ fontFamily: "'Caveat', cursive", color: theme.burgundy }}
+              className="text-3xl sm:text-4xl m-0 mb-5"
+              style={{ fontFamily: "'Caveat', cursive", color: '#2a180c' }}
             >
               {activeLetter.salutation}
             </p>
 
-            <div className="space-y-4 text-base sm:text-lg leading-relaxed" style={{ color: theme.brown }}>
+            <div
+              className="space-y-4 text-2xl sm:text-[1.65rem] leading-[1.55]"
+              style={{ fontFamily: "'Caveat', cursive", color: '#2a180c' }}
+            >
               {(Array.isArray(activeLetter.body) ? activeLetter.body : [activeLetter.body]).map((para, i) => (
                 <p key={i} className="m-0">
                   {para}
@@ -110,8 +117,8 @@ export function OpenWhenLetters({
             </div>
 
             <p
-              className="text-2xl sm:text-3xl m-0 mt-8"
-              style={{ fontFamily: "'Caveat', cursive", color: theme.burgundy }}
+              className="text-3xl sm:text-4xl m-0 mt-8"
+              style={{ fontFamily: "'Caveat', cursive", color: '#2a180c' }}
             >
               {activeLetter.signature}
             </p>

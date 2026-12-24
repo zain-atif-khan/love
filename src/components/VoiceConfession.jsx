@@ -1,9 +1,17 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { VOICE_CONFESSION_CONFIG } from '../config/memoriesConfig';
+import { trackMedia } from '../audio/temporaryMute';
 import { soundtrack } from '../audio/soundtrackManager';
 
 function clamp01(v) {
   return Math.max(0, Math.min(1, v));
+}
+
+function formatTime(sec) {
+  if (!Number.isFinite(sec) || sec <= 0) return '0:00';
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, '0')}`;
 }
 
 /**
@@ -46,10 +54,8 @@ function sampleTextLines(containerEl) {
         pts.push({
           x,
           y,
-          tx: vw / 2 + Math.cos(ang) * (105 + (Math.random() - 0.5) * 40),
-          ty: vh / 2 + Math.sin(ang) * (105 + (Math.random() - 0.5) * 40),
           dx: Math.cos(ang) * dist,
-          dy: Math.sin(ang) * dist - 24,
+          dy: Math.sin(ang) * dist - 22,
           r: 0.7 + Math.random() * 0.9,
           alpha: (a / 255) * 0.92,
           delay: Math.random() * 0.25,
@@ -68,38 +74,40 @@ export function VoiceConfession({
 }) {
   const sectionRef = useRef(null);
   const canvasRef = useRef(null);
-  const openingRef = useRef(null);
   const closingRef = useRef(null);
 
   const audioRef = useRef(null);
+  const untrackAudio = useRef(null);
   const audioCtxRef = useRef(null);
   const analyserRef = useRef(null);
   const freqDataRef = useRef(null);
+  const rollingBufferRef = useRef(new Float32Array(120));
+  const lastSampleTimeRef = useRef(0);
   const hasEnteredRef = useRef(false);
-  const isInViewRef = useRef(false);
   const completedRef = useRef(false);
   const smoothedAmpRef = useRef(0);
-  const phaseRef = useRef('IDLE'); // IDLE | OPENING | OPENING_DISSOLVE | LISTENING | SETTLING | CLOSING | CLOSING_DISSOLVE | DONE
+  const phaseRef = useRef('IDLE'); // IDLE | FORMING | LISTENING | SETTLING | CLOSING | CLOSING_DISSOLVE | DONE
   const phaseStartRef = useRef(0);
-  const openingParticlesRef = useRef([]);
   const closingParticlesRef = useRef([]);
 
   const [phase, setPhase] = useState('IDLE');
   const [needsUserGesture, setNeedsUserGesture] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
-  const [showTranscript, setShowTranscript] = useState(false);
-  const [openingWordCount, setOpeningWordCount] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isCompleted, setIsCompleted] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [headingWordCount, setHeadingWordCount] = useState(0);
+  const [showSubtitle, setShowSubtitle] = useState(false);
   const [closingWordCount, setClosingWordCount] = useState(0);
 
-  const openingLinesWords = useMemo(
-    () => (config.openingLines || []).map((l) => l.split(/\s+/).filter(Boolean)),
-    [config.openingLines]
-  );
+  const headingText = 'Some things are better said than written.';
+  const subtitleText = 'A little message, just for you.';
+  const headingWords = useMemo(() => headingText.split(/\s+/), []);
+
   const closingLinesWords = useMemo(
-    () => (config.closingLines || []).map((l) => l.split(/\s+/).filter(Boolean)),
+    () => (config.closingLines || ["And after everything I've said, there's still one thing I want to ask you."]).map((l) => l.split(/\s+/).filter(Boolean)),
     [config.closingLines]
   );
-  const totalOpeningWords = useMemo(() => openingLinesWords.reduce((s, a) => s + a.length, 0), [openingLinesWords]);
   const totalClosingWords = useMemo(() => closingLinesWords.reduce((s, a) => s + a.length, 0), [closingLinesWords]);
 
   const setPhaseSync = useCallback((next) => {
@@ -117,14 +125,23 @@ export function VoiceConfession({
     audio.preload = 'metadata';
     audio.crossOrigin = 'anonymous';
     audio.volume = clamp01(config.voiceVolume ?? 1.0);
+    audio.addEventListener('loadedmetadata', () => {
+      if (Number.isFinite(audio.duration)) setDuration(audio.duration);
+    });
+    audio.addEventListener('timeupdate', () => setCurrentTime(audio.currentTime || 0));
+    audio.addEventListener('play', () => setIsPlaying(true));
+    audio.addEventListener('pause', () => setIsPlaying(false));
     audio.addEventListener('ended', () => {
+      setIsPlaying(false);
       if (!completedRef.current) {
         completedRef.current = true;
+        setIsCompleted(true);
+        if (Number.isFinite(audio.duration)) setCurrentTime(audio.duration);
         soundtrack.setClimaxVolume(0.60, 2.2);
-        setPhaseSync('SETTLING');
       }
     });
     audioRef.current = audio;
+    untrackAudio.current = trackMedia(audio);
 
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -133,7 +150,7 @@ export function VoiceConfession({
         const src = ac.createMediaElementSource(audio);
         const analyser = ac.createAnalyser();
         analyser.fftSize = 256;
-        analyser.smoothingTimeConstant = 0.82;
+        analyser.smoothingTimeConstant = 0.80;
         src.connect(analyser);
         analyser.connect(ac.destination);
         audioCtxRef.current = ac;
@@ -141,7 +158,7 @@ export function VoiceConfession({
         freqDataRef.current = new Uint8Array(analyser.frequencyBinCount);
       }
     } catch {
-      // Fallback: audio still plays cleanly even if Web Audio graph is restricted
+      // Audio still plays cleanly if Web Audio graph is restricted
     }
 
     return audio;
@@ -150,49 +167,75 @@ export function VoiceConfession({
   const playVoice = useCallback(async () => {
     const audio = ensureAudio();
     if (!audio) {
-      // No real customer audio configured yet — remain calmly alive without faking a voice
       setNeedsUserGesture(false);
-      setIsPaused(false);
+      setIsPlaying(false);
       return;
     }
     try {
       if (audioCtxRef.current && audioCtxRef.current.state === 'suspended') {
         await audioCtxRef.current.resume();
       }
-      soundtrack.setReadingVolume(config.musicDuckVolume ?? 0.10, 1.2);
+      soundtrack.setReadingVolume(config.musicDuckVolume ?? 0.10, 1.4);
       await audio.play();
       setNeedsUserGesture(false);
-      setIsPaused(false);
     } catch {
       setNeedsUserGesture(true);
     }
   }, [ensureAudio, config.musicDuckVolume]);
 
-  const handlePauseToggle = useCallback(() => {
+  const handleReplayVoice = useCallback(() => {
+    const audio = ensureAudio();
+    if (!audio) return;
+    completedRef.current = false;
+    setIsCompleted(false);
+    audio.currentTime = 0;
+    setCurrentTime(0);
+    rollingBufferRef.current.fill(0);
+    playVoice();
+  }, [ensureAudio, playVoice]);
+
+  const handleTogglePlay = useCallback(() => {
+    if (isCompleted) {
+      handleReplayVoice();
+      return;
+    }
     const audio = audioRef.current;
     if (!audio) {
-      setIsPaused((p) => !p);
+      if (config.audioUrl) playVoice();
       return;
     }
     if (audio.paused) {
       playVoice();
     } else {
       audio.pause();
-      setIsPaused(true);
       soundtrack.setClimaxVolume(0.45, 1.2);
     }
-  }, [playVoice]);
+  }, [config.audioUrl, isCompleted, handleReplayVoice, playVoice]);
+
+  const handleSeek = useCallback((e) => {
+    const audio = audioRef.current;
+    if (!audio || !duration) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = clamp01((e.clientX - rect.left) / rect.width);
+    audio.currentTime = ratio * duration;
+    setCurrentTime(audio.currentTime);
+    rollingBufferRef.current.fill(0);
+  }, [duration]);
 
   const handleSkip = useCallback(() => {
     if (audioRef.current) {
       audioRef.current.pause();
-      audioRef.current.currentTime = audioRef.current.duration || 0;
+      if (Number.isFinite(audioRef.current.duration)) {
+        audioRef.current.currentTime = audioRef.current.duration;
+        setCurrentTime(audioRef.current.duration);
+      }
     }
     completedRef.current = true;
+    setIsCompleted(true);
+    setIsPlaying(false);
     setNeedsUserGesture(false);
     soundtrack.setClimaxVolume(0.60, 2.0);
-    setPhaseSync('SETTLING');
-  }, [setPhaseSync]);
+  }, []);
 
   const resetSection = useCallback(() => {
     if (audioRef.current) {
@@ -201,11 +244,14 @@ export function VoiceConfession({
     }
     hasEnteredRef.current = false;
     completedRef.current = false;
+    setIsCompleted(false);
     smoothedAmpRef.current = 0;
+    rollingBufferRef.current.fill(0);
     setNeedsUserGesture(false);
-    setIsPaused(false);
-    setShowTranscript(false);
-    setOpeningWordCount(0);
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setHeadingWordCount(0);
+    setShowSubtitle(false);
     setClosingWordCount(0);
     setPhaseSync('IDLE');
   }, [setPhaseSync]);
@@ -226,19 +272,17 @@ export function VoiceConfession({
     const io = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        const visible = entry.isIntersecting && entry.intersectionRatio >= 0.45;
-        isInViewRef.current = visible;
+        const visible = entry.isIntersecting && entry.intersectionRatio >= 0.10;
 
         if (visible) {
           if (!hasEnteredRef.current) {
             hasEnteredRef.current = true;
             soundtrack.setReadingVolume(config.musicDuckVolume ?? 0.10, 1.5);
-            setPhaseSync('OPENING');
-          } else if (phaseRef.current === 'LISTENING' && audioRef.current && audioRef.current.paused && !completedRef.current && !isPaused) {
+            setPhaseSync('FORMING');
+          } else if (phaseRef.current === 'LISTENING' && audioRef.current && audioRef.current.paused && !completedRef.current) {
             playVoice();
           }
         } else {
-          // User scrolled away: pause voice recording (preserving position) & restore music smoothly
           if (audioRef.current && !audioRef.current.paused) {
             audioRef.current.pause();
           }
@@ -247,43 +291,38 @@ export function VoiceConfession({
           }
         }
       },
-      { root: scroller, threshold: [0, 0.45, 0.85] }
+      { root: scroller, threshold: [0, 0.10, 0.35] }
     );
 
     io.observe(section);
     return () => io.disconnect();
-  }, [scrollContainerRef, config.musicDuckVolume, isPaused, playVoice, setPhaseSync]);
+  }, [scrollContainerRef, config.musicDuckVolume, playVoice, setPhaseSync]);
 
-  // Phase timer progression (word-by-word reveals & transitions)
+  // Phase timer progression
   useEffect(() => {
-    let timers = [];
-    if (phase === 'OPENING') {
-      setOpeningWordCount(0);
-      for (let i = 1; i <= totalOpeningWords; i++) {
-        timers.push(setTimeout(() => setOpeningWordCount(i), i * 190));
+    const timers = [];
+    if (phase === 'FORMING') {
+      setHeadingWordCount(0);
+      setShowSubtitle(false);
+      for (let i = 1; i <= headingWords.length; i++) {
+        timers.push(setTimeout(() => setHeadingWordCount(i), i * 260));
       }
-      const readDone = totalOpeningWords * 190 + 1800;
-      timers.push(
-        setTimeout(() => {
-          openingParticlesRef.current = sampleTextLines(openingRef.current);
-          setPhaseSync('OPENING_DISSOLVE');
-        }, readDone)
-      );
-    } else if (phase === 'OPENING_DISSOLVE') {
+      const subAt = headingWords.length * 260 + 250;
+      timers.push(setTimeout(() => setShowSubtitle(true), subAt));
       timers.push(
         setTimeout(() => {
           setPhaseSync('LISTENING');
           playVoice();
-        }, 1600)
+        }, subAt + 2200)
       );
     } else if (phase === 'SETTLING') {
-      timers.push(setTimeout(() => setPhaseSync('CLOSING'), 2400));
+      timers.push(setTimeout(() => setPhaseSync('CLOSING'), 2600));
     } else if (phase === 'CLOSING') {
       setClosingWordCount(0);
       for (let i = 1; i <= totalClosingWords; i++) {
-        timers.push(setTimeout(() => setClosingWordCount(i), i * 200));
+        timers.push(setTimeout(() => setClosingWordCount(i), i * 260));
       }
-      const closeDone = totalClosingWords * 200 + 2000;
+      const closeDone = totalClosingWords * 260 + 4200;
       timers.push(
         setTimeout(() => {
           closingParticlesRef.current = sampleTextLines(closingRef.current);
@@ -291,34 +330,56 @@ export function VoiceConfession({
         }, closeDone)
       );
     } else if (phase === 'CLOSING_DISSOLVE') {
-      timers.push(setTimeout(() => setPhaseSync('DONE'), 1800));
+      timers.push(setTimeout(() => setPhaseSync('DONE'), 2400));
     }
-
     return () => timers.forEach(clearTimeout);
-  }, [phase, totalOpeningWords, totalClosingWords, playVoice, setPhaseSync]);
+  }, [phase, headingWords.length, totalClosingWords, playVoice, setPhaseSync]);
 
-  // Circular Particle Voice Waveform Renderer (60fps, zero React re-renders)
+  // Continuous Travelling Particle-Surface Waveform (ZERO vertical bars, additive glow)
   useEffect(() => {
     const cvs = canvasRef.current;
     if (!cvs) return;
     const ctx = cvs.getContext('2d');
     if (!ctx) return;
 
-    const RING_COUNT = isMobile ? 160 : 240;
-    const ringMeta = Array.from({ length: RING_COUNT }, (_, i) => ({
-      angle: (i / RING_COUNT) * Math.PI * 2,
-      seed: Math.random() * Math.PI * 2,
-      layer: i % 3,
-      size: 0.9 + Math.random() * 1.15,
-    }));
+    const SAMPLES = isMobile ? 140 : 220;
+    if (rollingBufferRef.current.length !== SAMPLES) {
+      rollingBufferRef.current = new Float32Array(SAMPLES);
+    }
 
-    const AMBIENT_COUNT = isMobile ? 90 : 150;
-    const ambient = Array.from({ length: AMBIENT_COUNT }, () => ({
-      x: Math.random(),
-      y: Math.random(),
-      r: 0.55 + Math.random() * 0.9,
+    // Seed an organic resting wave silhouette so the section is immediately luminous before playback
+    const seedRestingWave = (buf) => {
+      for (let i = 0; i < buf.length; i++) {
+        const u = i / (buf.length - 1);
+        const centerDist = Math.abs(u - 0.5) * 2;
+        const env = Math.pow(Math.max(0, 1 - centerDist * centerDist), 1.25);
+        const shape = 0.22 + 0.72 * Math.abs(Math.sin(u * Math.PI * 5.2)) * (0.55 + 0.45 * Math.cos(u * Math.PI * 2.1));
+        buf[i] = shape * env;
+      }
+    };
+    if (rollingBufferRef.current.every((v) => v < 0.01)) {
+      seedRestingWave(rollingBufferRef.current);
+    }
+
+    // Tightly packed continuous heartbeat-line particles + minimal subtle aura dust
+    const LINE_POINTS = isMobile ? 420 : 680;
+    const DUST = Array.from({ length: isMobile ? 26 : 46 }, () => ({
+      u: Math.random(),
+      v: (Math.random() - 0.5) * 0.45,
+      r: 0.55 + Math.random() * 0.75,
       p: Math.random() * Math.PI * 2,
     }));
+
+    // Romantic ECG-inspired heartbeat profile (calm baseline + P, Q, tall R-peak, S, warm T-wave)
+    const evalHeartbeat = (phase) => {
+      const cyc = ((phase % 1) + 1) % 1;
+      const pWave = 0.11 * Math.exp(-Math.pow((cyc - 0.26) / 0.036, 2));
+      const qDip = -0.14 * Math.exp(-Math.pow((cyc - 0.36) / 0.014, 2));
+      const rPeak = 0.96 * Math.exp(-Math.pow((cyc - 0.40) / 0.015, 2));
+      const sDip = -0.28 * Math.exp(-Math.pow((cyc - 0.445) / 0.016, 2));
+      const tWave = 0.24 * Math.exp(-Math.pow((cyc - 0.60) / 0.055, 2));
+      return pWave + qDip + rPeak + sDip + tWave;
+    };
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -338,94 +399,125 @@ export function VoiceConfession({
       if (disposed) return;
       const w = window.innerWidth;
       const h = window.innerHeight;
-      const cx = w / 2;
-      const cy = h / 2;
-      const baseR = Math.min(w, h) * (isMobile ? (isPortrait ? 0.24 : 0.22) : 0.19);
+      const cy = h * 0.49;
+      const waveWidth = w * (isMobile ? 0.92 : 0.88);
+      const startX = (w - waveWidth) / 2;
+      const maxAmp = Math.min(h * 0.145, 115);
       const t = now * 0.001;
       const ph = phaseRef.current;
       const elapsed = (now - phaseStartRef.current) * 0.001;
 
+      ctx.globalCompositeOperation = 'source-over';
       ctx.clearRect(0, 0, w, h);
 
-      // Compute real audio amplitude if analyser is active
-      let targetAmp = 0;
-      if (ph === 'LISTENING') {
-        if (analyserRef.current && freqDataRef.current && audioRef.current && !audioRef.current.paused) {
-          analyserRef.current.getByteFrequencyData(freqDataRef.current);
-          let sum = 0;
-          const bins = Math.min(48, freqDataRef.current.length);
-          for (let i = 0; i < bins; i++) sum += freqDataRef.current[i];
-          targetAmp = clamp01((sum / bins) / 145);
-        } else {
-          // Subtle living idle wave when no real recording is loaded yet
-          targetAmp = 0.08 + 0.06 * (Math.sin(t * 1.1) * 0.5 + 0.5);
-        }
+      let fadeAlpha = 1;
+      if (ph === 'FORMING') {
+        fadeAlpha = Math.max(0.4, clamp01(elapsed / 0.8));
+      } else if (ph === 'LISTENING' || ph === 'IDLE') {
+        fadeAlpha = 1;
+      } else if (ph === 'SETTLING') {
+        fadeAlpha = Math.max(0, 1 - Math.max(0, elapsed - 1.2) / 1.2);
+      } else {
+        fadeAlpha = 0;
       }
-      smoothedAmpRef.current += (targetAmp - smoothedAmpRef.current) * 0.12;
-      const amp = smoothedAmpRef.current;
 
-      // Ambient delicate dust
-      const showRing = ph === 'LISTENING' || ph === 'SETTLING' || ph === 'OPENING_DISSOLVE';
-      if (showRing) {
-        for (let i = 0; i < ambient.length; i++) {
-          const a = ambient[i];
-          const px = a.x * w + Math.sin(t * 0.25 + a.p) * 8;
-          const py = a.y * h + Math.cos(t * 0.2 + a.p) * 8;
-          const op = (0.12 + 0.16 * (Math.sin(t + a.p) * 0.5 + 0.5)) * (ph === 'SETTLING' ? Math.max(0, 1 - elapsed / 2.4) : 1);
+      const audioPlaying = Boolean(analyserRef.current && freqDataRef.current && audioRef.current && !audioRef.current.paused);
+      const buf = rollingBufferRef.current;
+
+      // Push real voice audio sample on the right every ~28ms while playing
+      if (audioPlaying && now - lastSampleTimeRef.current >= 28) {
+        lastSampleTimeRef.current = now;
+        analyserRef.current.getByteFrequencyData(freqDataRef.current);
+        const bins = freqDataRef.current;
+        let sum = 0;
+        const count = Math.min(48, bins.length);
+        for (let i = 0; i < count; i++) sum += bins[i];
+        const linear = clamp01((sum / count) / 180);
+        const rawAmp = Math.pow(linear, 1.3);
+        const smoothed = smoothedAmpRef.current + (rawAmp - smoothedAmpRef.current) * (rawAmp > smoothedAmpRef.current ? 0.52 : 0.25);
+        smoothedAmpRef.current = smoothed;
+
+        // Scroll buffer right-to-left
+        for (let i = 0; i < SAMPLES - 1; i++) {
+          buf[i] = buf[i + 1];
+        }
+        buf[SAMPLES - 1] = smoothed;
+      }
+
+      if (fadeAlpha > 0.01) {
+        ctx.globalCompositeOperation = 'lighter';
+
+        // Left-to-right continuous travelling heartbeat phase
+        const travelSpeed = audioPlaying ? 0.42 : 0.26;
+        const cyclesAcross = isMobile ? 2.4 : 3.2;
+        const phaseShift = -t * travelSpeed;
+
+        const getY = (u) => {
+          const centerDist = Math.abs(u - 0.5) * 2;
+          const taper = Math.pow(Math.max(0, 1 - centerDist * centerDist), 0.75);
+          const bufIdx = Math.min(SAMPLES - 1, Math.max(0, Math.floor(u * (SAMPLES - 1))));
+          const voiceAmp = audioPlaying ? (0.30 + buf[bufIdx] * 0.95) : 0.34;
+          const ecg = evalHeartbeat(u * cyclesAcross + phaseShift);
+          const gentleBreath = Math.sin(u * Math.PI * 4.0 + phaseShift * 3.0) * 0.025;
+          return cy - (ecg * voiceAmp + gentleBreath) * maxAmp * taper;
+        };
+
+        // Render tightly packed glowing particles along the heartbeat path (subdividing steep spikes!)
+        let prevX = startX;
+        let prevY = getY(0);
+        for (let i = 1; i <= LINE_POINTS; i++) {
+          const u = i / LINE_POINTS;
+          const x = startX + u * waveWidth;
+          const y = getY(u);
+          const centerDist = Math.abs(u - 0.5) * 2;
+          const edgeFade = Math.pow(Math.max(0, 1 - Math.pow(centerDist, 2.2)), 0.7);
+          const dy = y - prevY;
+          const steps = Math.max(1, Math.min(7, Math.ceil(Math.abs(dy) / 2.2)));
+
+          for (let s = 0; s < steps; s++) {
+            const f = s / steps;
+            const px = prevX + (x - prevX) * f;
+            const py = prevY + dy * f;
+            const shimmer = 0.88 + 0.12 * Math.sin(t * 4.2 + i * 0.45 + s);
+            const alphaCore = clamp01(0.86 * edgeFade * shimmer * fadeAlpha);
+            if (alphaCore < 0.02) continue;
+
+            // Soft blush-pink glow halo
+            ctx.fillStyle = `rgba(244, 152, 176, ${(alphaCore * 0.18).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(px, py, 2.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Crisp rose-pink core particle
+            ctx.fillStyle = `rgba(255, 224, 235, ${alphaCore.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(px, py, 1.05, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          prevX = x;
+          prevY = y;
+        }
+
+        // Minimal subtle particle aura around the heartbeat line
+        for (let i = 0; i < DUST.length; i++) {
+          const d = DUST[i];
+          const centerDist = Math.abs(d.u - 0.5) * 2;
+          const taper = Math.pow(Math.max(0, 1 - centerDist * centerDist), 0.9);
+          const px = startX + d.u * waveWidth + Math.sin(t * 0.35 + d.p) * 6;
+          const py = cy + d.v * maxAmp * taper + Math.cos(t * 0.30 + d.p) * 7;
+          const op = (0.10 + 0.16 * (Math.sin(t * 1.4 + d.p) * 0.5 + 0.5)) * taper * fadeAlpha;
           ctx.fillStyle = `rgba(244, 152, 176, ${op.toFixed(3)})`;
           ctx.beginPath();
-          ctx.arc(px, py, a.r, 0, Math.PI * 2);
+          ctx.arc(px, py, d.r, 0, Math.PI * 2);
           ctx.fill();
         }
-      }
 
-      // Opening text particle dissolution into the circular ring
-      if (ph === 'OPENING_DISSOLVE') {
-        const dt = clamp01(elapsed / 1.5);
-        const pts = openingParticlesRef.current;
-        for (let i = 0; i < pts.length; i++) {
-          const pt = pts[i];
-          const lt = clamp01((dt - pt.delay) / (1 - pt.delay));
-          const ease = lt * lt * (3 - 2 * lt);
-          const px = pt.x + (pt.tx - pt.x) * ease;
-          const py = pt.y + (pt.ty - pt.y) * ease;
-          ctx.fillStyle = `rgba(244, 152, 176, ${(pt.alpha * (1 - lt * 0.65)).toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(px, py, pt.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // Circular Audio-Responsive Particle Waveform
-      if (ph === 'LISTENING' || ph === 'SETTLING') {
-        const settleFade = ph === 'SETTLING' ? Math.max(0, 1 - Math.max(0, elapsed - 1.1) / 1.3) : 1;
-        const expandOut = ph === 'SETTLING' ? Math.max(0, elapsed - 1.1) * 55 : 0;
-
-        for (let i = 0; i < ringMeta.length; i++) {
-          const m = ringMeta[i];
-          let binAmp = amp;
-          if (freqDataRef.current && audioRef.current && !audioRef.current.paused) {
-            const binIdx = i % Math.min(48, freqDataRef.current.length);
-            binAmp = (freqDataRef.current[binIdx] / 255) * 0.85 + amp * 0.15;
-          }
-          const wave = Math.sin(m.angle * 6 + t * 2.1 + m.layer) * (3 + binAmp * 26);
-          const rad = baseR + m.layer * 10 + wave + binAmp * 22 + expandOut * (0.6 + (m.layer * 0.3));
-          const px = cx + Math.cos(m.angle + t * 0.04) * rad;
-          const py = cy + Math.sin(m.angle + t * 0.04) * rad;
-          const op = (0.35 + binAmp * 0.60) * settleFade;
-          const bright = binAmp > 0.45 && i % 5 === 0;
-          ctx.fillStyle = bright
-            ? `rgba(255, 232, 240, ${op.toFixed(3)})`
-            : `rgba(244, 152, 176, ${op.toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(px, py, m.size + binAmp * 0.9, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        ctx.globalCompositeOperation = 'source-over';
       }
 
       // Closing text particle dissolution into darkness
       if (ph === 'CLOSING_DISSOLVE') {
-        const dt = clamp01(elapsed / 1.7);
+        const dt = clamp01(elapsed / 1.9);
         const pts = closingParticlesRef.current;
         for (let i = 0; i < pts.length; i++) {
           const pt = pts[i];
@@ -452,6 +544,7 @@ export function VoiceConfession({
         audioRef.current.pause();
         audioRef.current.src = '';
         audioRef.current = null;
+        untrackAudio.current?.();
       }
       if (audioCtxRef.current) {
         audioCtxRef.current.close().catch(() => {});
@@ -460,7 +553,7 @@ export function VoiceConfession({
     };
   }, [isMobile, isPortrait]);
 
-  let openIdx = 0;
+  const progressPct = duration > 0 ? clamp01(currentTime / duration) * 100 : 0;
   let closeIdx = 0;
 
   return (
@@ -468,93 +561,138 @@ export function VoiceConfession({
       ref={sectionRef}
       data-section="voice-confession"
       className="relative w-full bg-[#000000] select-none"
-      style={{ height: '140vh' }}
+      style={{ height: '220vh' }}
     >
-      <div className="sticky top-0 left-0 w-full h-screen bg-[#000000] overflow-hidden flex items-center justify-center">
-        {/* Particle Waveform & Text Dissolution Canvas */}
+      <div className="sticky top-0 left-0 w-full h-screen bg-[#000000] overflow-hidden flex flex-col items-center justify-center">
+        {/* Horizontal 3D Particle Sound Wave Canvas */}
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none z-10" />
 
-        {/* Opening Message */}
-        {phase === 'OPENING' && (
+        {/* Heading & Supporting Line above the Wave (always visible outside closing) */}
+        {(phase === 'IDLE' || phase === 'FORMING' || phase === 'LISTENING' || phase === 'SETTLING') && (
           <div
-            ref={openingRef}
-            className="relative z-20 px-6 text-center max-w-3xl pointer-events-none"
+            className="absolute inset-x-0 top-[9%] sm:top-[11%] px-6 text-center z-20 pointer-events-none"
             style={{
-              color: config.particleColor || '#f498b0',
               fontFamily: "'Cormorant Garamond', Georgia, serif",
+              color: config.particleColor || '#f498b0',
               textShadow: '0 0 28px rgba(244, 152, 176, 0.35)',
-              letterSpacing: '0.04em',
+              letterSpacing: '0.03em',
             }}
           >
-            {openingLinesWords.map((words, li) => (
-              <p key={li} data-voice-line={`open-${li}`} className="text-2xl sm:text-3xl md:text-4xl italic font-normal leading-relaxed m-0">
-                {words.map((word, wi) => {
-                  const idx = ++openIdx;
-                  const visible = idx <= openingWordCount;
-                  return (
-                    <span
-                      key={wi}
-                      className="inline-block mr-[0.26em] last:mr-0 transition-opacity duration-500"
-                      style={{ opacity: visible ? 1 : 0 }}
-                    >
-                      {word}
-                    </span>
-                  );
-                })}
-              </p>
-            ))}
+            <h2 className="text-3xl sm:text-4xl md:text-5xl italic font-normal m-0 leading-tight">
+              {headingWords.map((word, wi) => (
+                <span
+                  key={wi}
+                  className="inline-block mr-[0.26em] last:mr-0 transition-opacity duration-700"
+                  style={{ opacity: phase === 'IDLE' || wi < headingWordCount ? 1 : 0 }}
+                >
+                  {word}
+                </span>
+              ))}
+            </h2>
+            <p
+              className="text-sm sm:text-base md:text-lg tracking-[0.14em] mt-4 m-0 transition-opacity duration-1000"
+              style={{
+                color: 'rgba(244, 152, 176, 0.88)',
+                opacity: phase === 'IDLE' || showSubtitle ? 1 : 0,
+              }}
+            >
+              {subtitleText}
+            </p>
           </div>
         )}
 
-        {/* Discreet Text-Only Controls during Listening */}
-        {phase === 'LISTENING' && (
+        {/* Playback Controls below the Wave (always visible outside closing) */}
+        {(phase === 'IDLE' || phase === 'FORMING' || phase === 'LISTENING') && (
           <div
-            className="absolute inset-x-0 bottom-10 sm:bottom-14 flex flex-col items-center gap-3 px-6 z-30"
+            className="absolute inset-x-0 bottom-[7%] sm:bottom-[9%] flex flex-col items-center gap-4 px-6 z-30"
             style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", color: '#f498b0' }}
           >
             {needsUserGesture && (
               <button
                 type="button"
                 onClick={playVoice}
-                className="text-xl sm:text-2xl italic tracking-wide bg-transparent border-0 text-[#f498b0] cursor-pointer hover:opacity-100 opacity-90 transition-opacity"
+                className="text-lg sm:text-xl italic tracking-wide bg-transparent border-0 text-[#f498b0] cursor-pointer hover:opacity-100 opacity-90 transition-opacity"
                 style={{ textShadow: '0 0 20px rgba(244, 152, 176, 0.45)' }}
               >
-                Listen to my message
+                Listen to my message.
               </button>
             )}
 
-            <div className="flex items-center gap-6 text-sm sm:text-base italic tracking-wider text-[#f498b0]/65">
-              {config.audioUrl && (
-                <button
-                  type="button"
-                  onClick={handlePauseToggle}
-                  className="bg-transparent border-0 text-inherit cursor-pointer hover:text-[#f498b0] transition-colors"
-                >
-                  {isPaused ? 'Resume' : 'Pause'}
-                </button>
+            {/* Refined Prominent Glowing Circular Play / Pause / Replay Button */}
+            <button
+              type="button"
+              onClick={handleTogglePlay}
+              disabled={!config.audioUrl}
+              aria-label={isCompleted ? 'Replay voice confession' : isPlaying ? 'Pause voice confession' : 'Play voice confession'}
+              className="w-[88px] h-[88px] sm:w-24 sm:h-24 rounded-full bg-transparent border-[2px] flex items-center justify-center cursor-pointer disabled:opacity-50 disabled:cursor-default transition-all duration-300 hover:scale-105 hover:opacity-95"
+              style={{
+                borderColor: '#f498b0',
+                color: '#ffe8f0',
+                boxShadow: '0 0 32px rgba(244, 152, 176, 0.65), inset 0 0 18px rgba(244, 152, 176, 0.26)',
+              }}
+            >
+              {isCompleted ? (
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                  <path d="M3 3v5h5" />
+                </svg>
+              ) : isPlaying ? (
+                <svg width="22" height="22" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+                  <rect x="2.5" y="1.5" width="3" height="11" rx="1" />
+                  <rect x="8.5" y="1.5" width="3" height="11" rx="1" />
+                </svg>
+              ) : (
+                <svg width="22" height="22" viewBox="0 0 14 14" fill="currentColor" className="translate-x-[1px]" aria-hidden="true">
+                  <polygon points="3.5,1.5 12,7 3.5,12.5" />
+                </svg>
               )}
+            </button>
+
+            {/* Thin Seekable Progress Bar + Italic Times */}
+            <div className="w-full max-w-2xl flex items-center gap-4 text-lg italic tracking-wider opacity-90">
+              <span className="tabular-nums w-12 text-right">{formatTime(currentTime)}</span>
+              <div
+                role="slider"
+                tabIndex={0}
+                aria-label="Voice message progress"
+                aria-valuemin={0}
+                aria-valuemax={Math.round(duration)}
+                aria-valuenow={Math.round(currentTime)}
+                onClick={handleSeek}
+                className="relative flex-1 h-[3px] rounded-full cursor-pointer"
+                style={{ backgroundColor: 'rgba(244, 152, 176, 0.28)' }}
+              >
+                <div
+                  className="absolute inset-y-0 left-0 rounded-full"
+                  style={{ width: `${progressPct}%`, backgroundColor: '#f498b0' }}
+                />
+                <div
+                  className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full"
+                  style={{
+                    left: `${progressPct}%`,
+                    backgroundColor: '#ffe6ee',
+                    boxShadow: '0 0 12px rgba(244, 152, 176, 0.90)',
+                  }}
+                />
+              </div>
+              <span className="tabular-nums w-12">{formatTime(duration)}</span>
+            </div>
+
+            {isCompleted ? (
+              <p
+                className="m-0 text-base sm:text-lg italic tracking-wider text-[#f498b0]/90"
+                style={{ textShadow: '0 0 16px rgba(244, 152, 176, 0.35)' }}
+              >
+                Scroll to reveal one last thing.
+              </p>
+            ) : (
               <button
                 type="button"
                 onClick={handleSkip}
-                className="bg-transparent border-0 text-inherit cursor-pointer hover:text-[#f498b0] transition-colors"
+                className="bg-transparent border-0 p-0 text-base sm:text-lg italic tracking-wider text-[#f498b0]/75 cursor-pointer hover:text-[#f498b0] transition-colors"
               >
                 Skip
               </button>
-              {config.transcript && (
-                <button
-                  type="button"
-                  onClick={() => setShowTranscript((v) => !v)}
-                  className="bg-transparent border-0 text-inherit cursor-pointer hover:text-[#f498b0] transition-colors"
-                >
-                  {showTranscript ? 'Hide words' : 'Read words'}
-                </button>
-              )}
-            </div>
-
-            {showTranscript && config.transcript && (
-              <p className="max-w-lg text-center text-sm sm:text-base italic leading-relaxed text-[#f8d7e1]/75 mt-1">
-                {config.transcript}
-              </p>
             )}
           </div>
         )}
@@ -572,7 +710,11 @@ export function VoiceConfession({
             }}
           >
             {closingLinesWords.map((words, li) => (
-              <p key={li} data-voice-line={`close-${li}`} className="text-2xl sm:text-3xl md:text-4xl italic font-normal leading-relaxed m-0">
+              <p
+                key={li}
+                data-voice-line={`close-${li}`}
+                className="text-2xl sm:text-3xl md:text-4xl italic font-normal leading-relaxed m-0"
+              >
                 {words.map((word, wi) => {
                   const idx = ++closeIdx;
                   const visible = idx <= closingWordCount;

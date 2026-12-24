@@ -109,11 +109,11 @@ export function OurStoryEnding({
   useEffect(() => {
     const timers = [];
     if (phase === 'DARK') {
-      timers.push(setTimeout(() => setPhaseSync('MESSAGE'), 1800));
+      timers.push(setTimeout(() => setPhaseSync('MESSAGE'), 2600));
     } else if (phase === 'MESSAGE') {
       setWordCount(0);
       for (let i = 1; i <= totalWords; i++) {
-        timers.push(setTimeout(() => setWordCount(i), i * 165));
+        timers.push(setTimeout(() => setWordCount(i), i * 260));
       }
       const holdDone = totalWords * 165 + 2400;
       timers.push(
@@ -130,7 +130,7 @@ export function OurStoryEnding({
         }, 1700)
       );
     } else if (phase === 'WORLD') {
-      timers.push(setTimeout(() => setShowOptions(true), 1200));
+      timers.push(setTimeout(() => setShowOptions(true), 2000));
     }
     return () => timers.forEach(clearTimeout);
   }, [phase, totalWords, setPhaseSync]);

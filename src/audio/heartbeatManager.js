@@ -1,3 +1,5 @@
+import { trackMedia } from './temporaryMute'
+
 /**
  * Heartbeat Audio Manager
  * Provides realistic, soft acoustic double-beat ("lub-dub... lub-dub...")
@@ -20,6 +22,7 @@ class HeartbeatManager {
       audio.setAttribute('playsinline', 'true');
       audio.setAttribute('webkit-playsinline', 'true');
       this.audio = audio;
+      trackMedia(audio);
     }
     return this.audio;
   }
