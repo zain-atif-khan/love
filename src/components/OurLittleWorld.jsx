@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { OUR_LITTLE_WORLD_CONFIG, TWO_LIVES_CONFIG } from '../config/memoriesConfig';
+import { useExperience } from '../context/ExperienceContext';
 import { calculateRelationshipDuration } from '../utils/relationshipDuration';
 import { worldAudio } from '../audio/worldAudioManager';
 import { SecretHearts } from './world/SecretHearts';
@@ -40,6 +41,8 @@ const DISCOVERY_ITEMS = [
 ];
 
 export function OurLittleWorld({ config = OUR_LITTLE_WORLD_CONFIG, onBackToStory }) {
+  const { config: expConfig } = useExperience();
+  const worldCfg = expConfig?.world || {};
   const { theme, primarySong } = config;
   const firstName = TWO_LIVES_CONFIG.firstName || 'A';
   const secondName = TWO_LIVES_CONFIG.secondName || 'B';

@@ -10,6 +10,7 @@ import { SoundUnlockPrompt } from './components/SoundUnlockPrompt';
 import { PasswordGate } from './components/PasswordGate';
 import MobileFloatingNav from './components/MobileFloatingNav';
 import { AdminApp } from './components/admin/AdminApp';
+import { ExperienceProvider } from './context/ExperienceContext';
 import { loadLoveStoryData } from './scene/loadLoveStory';
 import { loadMasterRoseData } from './data/loadMasterRose';
 import { soundtrack } from './audio/soundtrackManager';
@@ -40,7 +41,11 @@ export default function App() {
   if (typeof window !== 'undefined' && window.location.pathname === '/love') {
     return <AdminApp />;
   }
-  return <ProposalApp />;
+  return (
+    <ExperienceProvider experienceId="default">
+      <ProposalApp />
+    </ExperienceProvider>
+  );
 }
 
 function ProposalApp() {

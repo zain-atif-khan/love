@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { FIXED_PARTICLE_ELEMENTS } from '../../config/experienceSchema';
+import { MediaPicker } from './MediaPicker';
 
 function Field({ label, value, onChange, multiline = false, type = 'text', hint }) {
   return (
@@ -178,15 +179,15 @@ export function CinematicEditor({ draft, updateDraft, uploadMedia }) {
         <h3 className="m-0 text-sm tracking-wider uppercase text-white/80">Section 7 — Universe of Memories</h3>
         {memories.map((mem, idx) => (
           <div key={mem.id || idx} className="space-y-2 border-t border-white/10 pt-3">
-            <div className="flex items-center justify-between text-xs text-[#f498b0]">
-              <span>Memory #{idx + 1}</span>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => handleMemoryPhoto(idx, e.target.files?.[0])}
-                className="text-[11px] text-white/70"
-              />
-            </div>
+            <span className="block text-xs text-[#f498b0]">Memory #{idx + 1}</span>
+            <MediaPicker
+              type="image"
+              category="memories"
+              activeUrl={mem.imageUrl}
+              mediaLibrary={draft.mediaLibrary || []}
+              uploadMedia={uploadMedia}
+              onSelect={(url) => updateMemory(idx, 'imageUrl', url)}
+            />
             <Field label="Title" value={mem.title} onChange={(v) => updateMemory(idx, 'title', v)} />
             <Field label="Date" value={mem.date} onChange={(v) => updateMemory(idx, 'date', v)} />
             <Field label="Location" value={mem.location} onChange={(v) => updateMemory(idx, 'location', v)} />
@@ -199,7 +200,14 @@ export function CinematicEditor({ draft, updateDraft, uploadMedia }) {
         <h3 className="m-0 text-sm tracking-wider uppercase text-white/80">Section 9 — Voice Confession</h3>
         <Field label="Heading" value={voice.heading} onChange={(v) => updateVoice('heading', v)} />
         <Field label="Supporting Text" value={voice.subtitle} onChange={(v) => updateVoice('subtitle', v)} />
-        <Field label="Audio URL" value={voice.audioUrl} onChange={(v) => updateVoice('audioUrl', v)} />
+        <MediaPicker
+          type="audio"
+          category="voice-messages"
+          activeUrl={voice.audioUrl}
+          mediaLibrary={draft.mediaLibrary || []}
+          uploadMedia={uploadMedia}
+          onSelect={(url) => updateVoice('audioUrl', url)}
+        />
       </div>
 
       <div className="space-y-4 border border-white/10 p-5">
@@ -211,20 +219,34 @@ export function CinematicEditor({ draft, updateDraft, uploadMedia }) {
   );
 }
 
-export function WorldEditor({ draft, updateDraft, selectedId, onUnfillHearts }) {
+export function WorldEditor({ draft, updateDraft, selectedId, onUnfillHearts, uploadMedia }) {
   const world = draft.world || {};
   const tab =
-    selectedId === 'world-hearts'
-      ? 'hearts'
-      : selectedId === 'world-album'
-        ? 'album'
-        : selectedId === 'world-reasons'
-          ? 'reasons'
-          : selectedId === 'world-quiz'
-            ? 'quiz'
-            : selectedId === 'world-future'
-              ? 'future'
-              : 'hearts';
+    selectedId === 'world-home'
+      ? 'home'
+      : selectedId === 'world-hearts'
+        ? 'hearts'
+        : selectedId === 'world-soundtrack'
+          ? 'soundtrack'
+          : selectedId === 'world-places'
+            ? 'places'
+            : selectedId === 'world-album'
+              ? 'album'
+              : selectedId === 'world-quiz'
+                ? 'quiz'
+                : selectedId === 'world-likely'
+                  ? 'likely'
+                  : selectedId === 'world-openwhen'
+                    ? 'openwhen'
+                    : selectedId === 'world-reasons'
+                      ? 'reasons'
+                      : selectedId === 'world-bucket'
+                        ? 'bucket'
+                        : selectedId === 'world-dates'
+                          ? 'dates'
+                          : selectedId === 'world-future'
+                            ? 'future'
+                            : 'hearts';
 
   const [bulkReasons, setBulkReasons] = useState('');
   const reasons = world.reasonsJar?.reasons || [];

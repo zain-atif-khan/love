@@ -28,6 +28,12 @@ import { ReasonsJar } from '../world/ReasonsJar';
 import { OurFutureBucketList } from '../world/OurFutureBucketList';
 import { OurSpecialDates } from '../world/OurSpecialDates';
 import { FutureLetter } from '../world/FutureLetter';
+import {
+  StaticUniversePreview,
+  StaticAlbumPreview,
+  StaticQuizPreview,
+  StaticCinematicPreview,
+} from './AdminStaticPreviews';
 
 const SIDEBAR_GROUPS = [
   {
@@ -161,13 +167,86 @@ export function AdminApp() {
   const renderLiveCanvas = () => {
     switch (selectedId) {
       case 'cin-opening':
-        return <OpeningDedication key={replayKey} onComplete={() => {}} />;
+        return (
+          <StaticCinematicPreview
+            title="Opening Dedication"
+            lockedParticle
+            lines={['For the one who makes every moment beautiful.']}
+          />
+        );
+      case 'cin-proposal':
+        return (
+          <StaticCinematicPreview
+            title="Original Proposal Animation"
+            lockedParticle
+            note="Kneeling man, standing woman, and red particle rose geometry are locked."
+          />
+        );
       case 'cin-emotional':
-        return <RomanticDedication key={replayKey} onDedicationComplete={() => {}} />;
+        return (
+          <StaticCinematicPreview
+            title="Emotional Message"
+            lines={['All romantic dedication paragraphs appear here in static mode.']}
+          />
+        );
+      case 'cin-letter':
+        return (
+          <StaticCinematicPreview
+            title="Handwritten Letter"
+            lines={['Aged parchment letter preview with dark-brown handwritten ink.']}
+          />
+        );
+      case 'cin-waiting':
+        return (
+          <StaticCinematicPreview
+            title="Waiting Message"
+            lines={['Hold on... something special is forming for you.']}
+          />
+        );
+      case 'cin-countdown':
+        return (
+          <StaticCinematicPreview
+            title="Countdown"
+            lockedParticle
+            lines={['3 · 2 · 1 · 0']}
+          />
+        );
+      case 'cin-rose':
+        return (
+          <StaticCinematicPreview
+            title="Large Particle Rose"
+            lockedParticle
+          />
+        );
+      case 'cin-universe':
+        return <StaticUniversePreview key={replayKey} config={draft.cinematic?.memories} />;
+      case 'cin-twolives':
+        return (
+          <StaticCinematicPreview
+            title="Two Different Lives"
+            lockedParticle
+            lines={['Two different lives. One beautiful story.']}
+          />
+        );
       case 'cin-voice':
         return <VoiceConfession key={replayKey} config={draft.cinematic?.voiceConfession} />;
+      case 'cin-bouquet':
+        return (
+          <StaticCinematicPreview
+            title="143 Languages Bouquet"
+            lockedParticle
+            lines={['143 languages. One feeling. Only you.']}
+          />
+        );
       case 'cin-final':
         return <FinalProposalSection key={replayKey} config={draft.cinematic?.finalProposal} />;
+      case 'cin-ending':
+        return (
+          <StaticCinematicPreview
+            title="Emotional Ending"
+            lines={["Our story doesn't end here."]}
+          />
+        );
       case 'world-home':
         return <OurLittleWorld key={replayKey} experienceId="admin-preview" />;
       case 'world-hearts':
@@ -177,9 +256,9 @@ export function AdminApp() {
       case 'world-places':
         return <FavouritePlaces key={replayKey} experienceId="admin-preview" />;
       case 'world-album':
-        return <MemoryAlbum key={replayKey} experienceId="admin-preview" config={world.memoryAlbum} />;
+        return <StaticAlbumPreview key={replayKey} config={world.memoryAlbum} />;
       case 'world-quiz':
-        return <RelationshipQuiz key={replayKey} config={world.quiz} />;
+        return <StaticQuizPreview key={replayKey} config={world.quiz} />;
       case 'world-likely':
         return <WhoIsMoreLikelyTo key={replayKey} config={world.whoIsMoreLikely} />;
       case 'world-openwhen':
@@ -363,6 +442,7 @@ export function AdminApp() {
                   draft={draft}
                   updateDraft={updateDraft}
                   selectedId={selectedId}
+                  uploadMedia={uploadMedia}
                   onUnfillHearts={() => setReplayKey((k) => k + 1)}
                 />
               )}
