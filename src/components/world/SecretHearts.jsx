@@ -7,13 +7,17 @@ const HEART_PATH =
 
 export function SecretHearts({
   experienceId,
-  theme,
+  theme = { burgundy: '#f498b0', gold: '#d4ac86', brown: '#e8d8d0' },
   config = SECRET_HEARTS_CONFIG,
   onBack,
 }) {
   const [discoveredIds, setDiscoveredIds] = useState(() => {
     const saved = loadFeatureProgress(experienceId, 'secret-hearts');
-    return saved.ids;
+    const cfgReset = config.resetVersion || 0;
+    if ((saved.resetVersion || 0) < cfgReset) {
+      return [];
+    }
+    return saved.ids || [];
   });
   const [selectedId, setSelectedId] = useState(null);
 
@@ -23,8 +27,12 @@ export function SecretHearts({
   }, []);
 
   useEffect(() => {
-    saveFeatureProgress(experienceId, 'secret-hearts', { ids: discoveredIds, cycle: 1 });
-  }, [experienceId, discoveredIds]);
+    saveFeatureProgress(experienceId, 'secret-hearts', {
+      ids: discoveredIds,
+      cycle: 1,
+      resetVersion: config.resetVersion || 0,
+    });
+  }, [experienceId, discoveredIds, config.resetVersion]);
 
   const secrets = config.secrets || [];
   const total = secrets.length;

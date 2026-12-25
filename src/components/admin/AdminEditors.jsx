@@ -1,0 +1,541 @@
+import React, { useState } from 'react';
+import { FIXED_PARTICLE_ELEMENTS } from '../../config/experienceSchema';
+
+function Field({ label, value, onChange, multiline = false, type = 'text', hint }) {
+  return (
+    <label className="block space-y-1.5">
+      <span className="block text-xs tracking-wider uppercase text-white/65">{label}</span>
+      {multiline ? (
+        <textarea
+          rows={3}
+          value={value || ''}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-full border border-white/15 bg-black px-3 py-2 text-sm text-white focus:border-[#f498b0] focus:outline-none"
+        />
+      ) : (
+        <input
+          type={type}
+          value={value || ''}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-full border border-white/15 bg-black px-3 py-2 text-sm text-white focus:border-[#f498b0] focus:outline-none"
+        />
+      )}
+      {hint && <span className="block text-[11px] text-white/45">{hint}</span>}
+    </label>
+  );
+}
+
+export function OverviewEditor({ draft, publishedMeta, onNavigate, onPublish, saving }) {
+  const world = draft.world || {};
+  const memories = draft.cinematic?.memories?.memories || [];
+  const albumPages = world.memoryAlbum?.pages || [];
+  const hearts = world.secretHearts?.hearts || [];
+  const reasons = world.reasonsJar?.reasons || [];
+  const songs = world.soundtrack?.songs || [];
+  const envelopes = world.openWhen?.envelopes || [];
+
+  const stats = [
+    { label: 'Memories (Universe)', value: memories.length },
+    { label: 'Album Pages', value: albumPages.length },
+    { label: 'Secret Hearts', value: hearts.length },
+    { label: 'Love Notes (Jar)', value: reasons.length },
+    { label: 'Songs', value: songs.length },
+    { label: 'Open When Letters', value: envelopes.length },
+  ];
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h2 className="m-0 text-2xl font-normal text-[#f498b0]" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
+          Experience Overview
+        </h2>
+        <p className="mt-1 text-xs text-white/55">
+          {draft.identity?.partnerName || 'Sender'} & {draft.identity?.recipientName || 'Recipient'} · Revision #{publishedMeta.revision || 0}
+          {publishedMeta.publishedAt ? ` · Last published ${new Date(publishedMeta.publishedAt).toLocaleString()}` : ' · Not published yet'}
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {stats.map((s) => (
+          <div key={s.label} className="border border-white/10 bg-black p-4">
+            <div className="text-2xl text-[#f498b0] tabular-nums">{s.value}</div>
+            <div className="mt-1 text-xs text-white/55">{s.label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={() => onNavigate('personal')}
+          className="cursor-pointer border border-white/20 bg-transparent px-4 py-2 text-xs tracking-wider uppercase text-white hover:border-[#f498b0] hover:text-[#f498b0]"
+        >
+          Edit Personalization
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate('media')}
+          className="cursor-pointer border border-white/20 bg-transparent px-4 py-2 text-xs tracking-wider uppercase text-white hover:border-[#f498b0] hover:text-[#f498b0]"
+        >
+          Manage Media
+        </button>
+        <button
+          type="button"
+          onClick={onPublish}
+          disabled={saving}
+          className="cursor-pointer border border-[#f498b0]/60 bg-transparent px-4 py-2 text-xs tracking-wider uppercase text-[#f498b0] hover:bg-[#f498b0]/10 disabled:opacity-40"
+        >
+          {saving ? 'Publishing...' : 'Publish Changes'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function PersonalInfoEditor({ draft, updateDraft }) {
+  const id = draft.identity || {};
+  const setIdentity = (key, val) =>
+    updateDraft((prev) => ({
+      ...prev,
+      identity: { ...(prev.identity || {}), [key]: val },
+    }));
+
+  return (
+    <div className="space-y-6">
+      <h2 className="m-0 text-2xl font-normal text-[#f498b0]" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
+        Personal Information
+      </h2>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Sender Name" value={id.partnerName} onChange={(v) => setIdentity('partnerName', v)} />
+        <Field label="Recipient Name" value={id.recipientName} onChange={(v) => setIdentity('recipientName', v)} />
+        <Field label="Couple Initials (Regular Text)" value={id.coupleInitials} onChange={(v) => setIdentity('coupleInitials', v)} />
+      </div>
+
+      <div className="border border-white/10 p-4">
+        <p className="m-0 mb-2 text-xs tracking-wider uppercase text-[#f498b0]">
+          Locked Particle-Generated Elements (Read-Only)
+        </p>
+        <ul className="m-0 list-disc space-y-1 pl-4 text-xs text-white/55">
+          {FIXED_PARTICLE_ELEMENTS.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+export function CinematicEditor({ draft, updateDraft, uploadMedia }) {
+  const cinematic = draft.cinematic || {};
+  const voice = cinematic.voiceConfession || {};
+  const proposal = cinematic.finalProposal || {};
+  const memoriesCfg = cinematic.memories || {};
+  const memories = memoriesCfg.memories || [];
+
+  const updateVoice = (k, v) =>
+    updateDraft((p) => ({
+      ...p,
+      cinematic: { ...p.cinematic, voiceConfession: { ...(p.cinematic?.voiceConfession || {}), [k]: v } },
+    }));
+
+  const updateProposal = (k, v) =>
+    updateDraft((p) => ({
+      ...p,
+      cinematic: { ...p.cinematic, finalProposal: { ...(p.cinematic?.finalProposal || {}), [k]: v } },
+    }));
+
+  const updateMemory = (idx, key, val) =>
+    updateDraft((p) => {
+      const list = [...(p.cinematic?.memories?.memories || [])];
+      list[idx] = { ...list[idx], [key]: val };
+      return {
+        ...p,
+        cinematic: {
+          ...p.cinematic,
+          memories: { ...(p.cinematic?.memories || {}), memories: list },
+        },
+      };
+    });
+
+  const handleMemoryPhoto = async (idx, file) => {
+    if (!file || !uploadMedia) return;
+    try {
+      const res = await uploadMedia('memories', file);
+      updateMemory(idx, 'imageUrl', res.url);
+    } catch {
+      // ignore upload error
+    }
+  };
+
+  return (
+    <div className="space-y-8">
+      <h2 className="m-0 text-2xl font-normal text-[#f498b0]" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
+        Cinematic Experience
+      </h2>
+
+      <div className="space-y-4 border border-white/10 p-5">
+        <h3 className="m-0 text-sm tracking-wider uppercase text-white/80">Section 7 — Universe of Memories</h3>
+        {memories.map((mem, idx) => (
+          <div key={mem.id || idx} className="space-y-2 border-t border-white/10 pt-3">
+            <div className="flex items-center justify-between text-xs text-[#f498b0]">
+              <span>Memory #{idx + 1}</span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => handleMemoryPhoto(idx, e.target.files?.[0])}
+                className="text-[11px] text-white/70"
+              />
+            </div>
+            <Field label="Title" value={mem.title} onChange={(v) => updateMemory(idx, 'title', v)} />
+            <Field label="Date" value={mem.date} onChange={(v) => updateMemory(idx, 'date', v)} />
+            <Field label="Location" value={mem.location} onChange={(v) => updateMemory(idx, 'location', v)} />
+            <Field label="Description" value={mem.description} onChange={(v) => updateMemory(idx, 'description', v)} multiline />
+          </div>
+        ))}
+      </div>
+
+      <div className="space-y-4 border border-white/10 p-5">
+        <h3 className="m-0 text-sm tracking-wider uppercase text-white/80">Section 9 — Voice Confession</h3>
+        <Field label="Heading" value={voice.heading} onChange={(v) => updateVoice('heading', v)} />
+        <Field label="Supporting Text" value={voice.subtitle} onChange={(v) => updateVoice('subtitle', v)} />
+        <Field label="Audio URL" value={voice.audioUrl} onChange={(v) => updateVoice('audioUrl', v)} />
+      </div>
+
+      <div className="space-y-4 border border-white/10 p-5">
+        <h3 className="m-0 text-sm tracking-wider uppercase text-white/80">Section 10 — Final Proposal</h3>
+        <Field label="Introductory Message" value={proposal.introMessage} onChange={(v) => updateProposal('introMessage', v)} multiline />
+        <Field label="Proposal Question" value={proposal.question} onChange={(v) => updateProposal('question', v)} />
+      </div>
+    </div>
+  );
+}
+
+export function WorldEditor({ draft, updateDraft, selectedId, onUnfillHearts }) {
+  const world = draft.world || {};
+  const tab =
+    selectedId === 'world-hearts'
+      ? 'hearts'
+      : selectedId === 'world-album'
+        ? 'album'
+        : selectedId === 'world-reasons'
+          ? 'reasons'
+          : selectedId === 'world-quiz'
+            ? 'quiz'
+            : selectedId === 'world-future'
+              ? 'future'
+              : 'hearts';
+
+  const [bulkReasons, setBulkReasons] = useState('');
+  const reasons = world.reasonsJar?.reasons || [];
+  const hearts = world.secretHearts?.secrets || [];
+
+  const updateHeart = (idx, key, val) =>
+    updateDraft((p) => {
+      const list = [...(p.world?.secretHearts?.secrets || [])];
+      list[idx] = { ...list[idx], [key]: val };
+      return {
+        ...p,
+        world: { ...p.world, secretHearts: { ...(p.world?.secretHearts || {}), secrets: list } },
+      };
+    });
+
+  const addHeart = () =>
+    updateDraft((p) => {
+      const list = [...(p.world?.secretHearts?.secrets || [])];
+      list.push({ id: `heart-${Date.now()}`, message: 'A new little secret.' });
+      return {
+        ...p,
+        world: { ...p.world, secretHearts: { ...(p.world?.secretHearts || {}), secrets: list } },
+      };
+    });
+
+  const removeHeart = (idx) =>
+    updateDraft((p) => {
+      const list = (p.world?.secretHearts?.secrets || []).filter((_, i) => i !== idx);
+      return {
+        ...p,
+        world: { ...p.world, secretHearts: { ...(p.world?.secretHearts || {}), secrets: list } },
+      };
+    });
+
+  const handleAddBulkReasons = () => {
+    const lines = bulkReasons
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length === 0) return;
+    const newItems = lines.map((text, i) => ({
+      id: `r-${Date.now()}-${i}`,
+      text,
+    }));
+    updateDraft((prev) => ({
+      ...prev,
+      world: {
+        ...prev.world,
+        reasonsJar: {
+          ...(prev.world?.reasonsJar || {}),
+          reasons: [...(prev.world?.reasonsJar?.reasons || []), ...newItems],
+        },
+      },
+    }));
+    setBulkReasons('');
+  };
+
+  return (
+    <div className="space-y-6">
+      <h2 className="m-0 text-xl font-normal text-[#f498b0]" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
+        {tab === 'hearts'
+          ? 'Secret Hearts'
+          : tab === 'album'
+            ? 'Memory Album'
+            : tab === 'reasons'
+              ? 'Reasons Why I Love You'
+              : tab === 'quiz'
+                ? 'How Well Do You Know Me?'
+                : 'Letter to Our Future Selves'}
+      </h2>
+
+      {tab === 'hearts' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-white/65">Configured Hearts: {hearts.length}</span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={addHeart}
+                className="cursor-pointer border border-[#f498b0]/60 bg-transparent px-3 py-1 text-[11px] uppercase text-[#f498b0]"
+              >
+                + Add Heart
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!window.confirm('Reset all filled hearts for the recipient?')) return;
+                  try {
+                    localStorage.removeItem('world_progress_admin-preview_secret-hearts');
+                    localStorage.removeItem('world_progress_default_secret-hearts');
+                  } catch {
+                    // ignore
+                  }
+                  updateDraft((p) => ({
+                    ...p,
+                    world: {
+                      ...p.world,
+                      secretHearts: {
+                        ...(p.world?.secretHearts || {}),
+                        resetVersion: ((p.world?.secretHearts?.resetVersion) || 0) + 1,
+                      },
+                    },
+                  }));
+                  onUnfillHearts?.();
+                }}
+                className="cursor-pointer border border-white/20 bg-transparent px-3 py-1 text-[11px] uppercase text-white/75 hover:border-[#f498b0] hover:text-[#f498b0]"
+              >
+                Unfill All
+              </button>
+            </div>
+          </div>
+          {hearts.map((h, idx) => (
+            <div key={h.id || idx} className="space-y-2 border-t border-white/10 pt-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] uppercase text-white/55">Heart #{idx + 1}</span>
+                <button
+                  type="button"
+                  onClick={() => removeHeart(idx)}
+                  className="cursor-pointer border-0 bg-transparent text-[11px] text-[#f498b0]/75 hover:text-[#f498b0]"
+                >
+                  Remove
+                </button>
+              </div>
+              <Field
+                label="Secret Message"
+                value={h.message}
+                onChange={(v) => updateHeart(idx, 'message', v)}
+                multiline
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === 'album' && (
+        <div className="space-y-4">
+          <Field
+            label="Cover Title"
+            value={world.memoryAlbum?.coverTitle}
+            onChange={(v) =>
+              updateDraft((p) => ({
+                ...p,
+                world: { ...p.world, memoryAlbum: { ...p.world?.memoryAlbum, coverTitle: v } },
+              }))
+            }
+          />
+          <Field
+            label="Cover Subtitle"
+            value={world.memoryAlbum?.coverSubtitle}
+            onChange={(v) =>
+              updateDraft((p) => ({
+                ...p,
+                world: { ...p.world, memoryAlbum: { ...p.world?.memoryAlbum, coverSubtitle: v } },
+              }))
+            }
+          />
+          <p className="text-xs text-white/55">
+            Configured Album Pages: {(world.memoryAlbum?.pages || []).length}
+          </p>
+        </div>
+      )}
+
+      {tab === 'reasons' && (
+        <div className="space-y-4">
+          <p className="text-xs text-white/65">Total configured love notes: {reasons.length}</p>
+          <Field
+            label="Add Multiple Notes (one per line)"
+            value={bulkReasons}
+            onChange={setBulkReasons}
+            multiline
+          />
+          <button
+            type="button"
+            onClick={handleAddBulkReasons}
+            className="cursor-pointer border border-[#f498b0]/60 bg-transparent px-4 py-2 text-xs tracking-wider uppercase text-[#f498b0]"
+          >
+            Add Notes to Unseen Jar
+          </button>
+        </div>
+      )}
+
+      {tab === 'quiz' && (
+        <div className="space-y-4">
+          <Field
+            label="Quiz Heading"
+            value={world.quiz?.heading}
+            onChange={(v) =>
+              updateDraft((p) => ({
+                ...p,
+                world: { ...p.world, quiz: { ...p.world?.quiz, heading: v } },
+              }))
+            }
+          />
+          <p className="text-xs text-white/55">
+            Configured Questions: {(world.quiz?.questions || []).length}
+          </p>
+        </div>
+      )}
+
+      {tab === 'future' && (
+        <div className="space-y-4">
+          <Field
+            label="Unlock Date (ISO)"
+            value={world.futureLetter?.openDate}
+            onChange={(v) =>
+              updateDraft((p) => ({
+                ...p,
+                world: { ...p.world, futureLetter: { ...p.world?.futureLetter, openDate: v } },
+              }))
+            }
+          />
+          <Field
+            label="Salutation"
+            value={world.futureLetter?.salutation}
+            onChange={(v) =>
+              updateDraft((p) => ({
+                ...p,
+                world: { ...p.world, futureLetter: { ...p.world?.futureLetter, salutation: v } },
+              }))
+            }
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function MediaUploadEditor({ category = 'memories', uploadMedia }) {
+  const [progress, setProgress] = useState(0);
+  const [uploadedUrl, setUploadedUrl] = useState('');
+  const [error, setError] = useState('');
+
+  const handleFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError('');
+    setProgress(0);
+    try {
+      const res = await uploadMedia(category, file, setProgress);
+      setUploadedUrl(res.url);
+    } catch (err) {
+      setError(err?.message || 'Upload failed.');
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <h2 className="m-0 text-2xl font-normal text-[#f498b0]" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
+        {category === 'audio' ? 'Audio Management' : 'Media Library'}
+      </h2>
+      <input
+        type="file"
+        accept={category === 'audio' ? 'audio/*' : 'image/*'}
+        onChange={handleFile}
+        className="block text-xs text-white/75"
+      />
+      {progress > 0 && progress < 100 && (
+        <p className="text-xs text-[#f498b0]">Uploading: {progress}%</p>
+      )}
+      {uploadedUrl && (
+        <div className="border border-white/10 p-3 text-xs text-white/80 break-all">
+          Uploaded URL: {uploadedUrl}
+        </div>
+      )}
+      {error && <p className="text-xs text-[#f498b0]">{error}</p>}
+    </div>
+  );
+}
+
+export function PublishBackupEditor({ draft, saveDraft, publishDraft, saving, statusMsg }) {
+  const handleExport = () => {
+    const blob = new Blob([JSON.stringify(draft, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `experience-${draft.experienceId || 'default'}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-6">
+      <h2 className="m-0 text-2xl font-normal text-[#f498b0]" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
+        Preview, Publish & Backup
+      </h2>
+      <div className="flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={saveDraft}
+          disabled={saving}
+          className="cursor-pointer border border-white/25 bg-transparent px-4 py-2 text-xs tracking-wider uppercase text-white hover:border-[#f498b0]"
+        >
+          Save Draft
+        </button>
+        <button
+          type="button"
+          onClick={publishDraft}
+          disabled={saving}
+          className="cursor-pointer border border-[#f498b0] bg-transparent px-4 py-2 text-xs tracking-wider uppercase text-[#f498b0] hover:bg-[#f498b0]/10"
+        >
+          Publish Experience
+        </button>
+        <button
+          type="button"
+          onClick={handleExport}
+          className="cursor-pointer border border-white/20 bg-transparent px-4 py-2 text-xs tracking-wider uppercase text-white/80 hover:text-white"
+        >
+          Export JSON Backup
+        </button>
+      </div>
+      {statusMsg && <p className="text-xs text-[#f498b0]">{statusMsg}</p>}
+    </div>
+  );
+}

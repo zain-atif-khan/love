@@ -9,6 +9,7 @@ import { ReplayButton } from './components/ReplayButton';
 import { SoundUnlockPrompt } from './components/SoundUnlockPrompt';
 import { PasswordGate } from './components/PasswordGate';
 import MobileFloatingNav from './components/MobileFloatingNav';
+import { AdminApp } from './components/admin/AdminApp';
 import { loadLoveStoryData } from './scene/loadLoveStory';
 import { loadMasterRoseData } from './data/loadMasterRose';
 import { soundtrack } from './audio/soundtrackManager';
@@ -36,6 +37,13 @@ function checkIsPortrait() {
 }
 
 export default function App() {
+  if (typeof window !== 'undefined' && window.location.pathname === '/love') {
+    return <AdminApp />;
+  }
+  return <ProposalApp />;
+}
+
+function ProposalApp() {
   const [unlocked, setUnlocked] = useState(() => {
     try {
       return typeof window !== 'undefined' && sessionStorage.getItem('proposal_unlocked') === 'true';
@@ -248,14 +256,16 @@ export default function App() {
       {/* Unobtrusive Audio Unlock Prompt (shown ONLY if browser blocks autoplay) */}
       <SoundUnlockPrompt isMobile={isMobile} isPortrait={isPortrait} />
 
-      {/* Floating Glassmorphism Section Navigation (>= 1024px) */}
-      <MobileFloatingNav
-        currentStage={stage}
-        onNavigate={(targetStage) => {
-          window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
-          setStage(targetStage);
-        }}
-      />
+      {/* Floating Glassmorphism Section Navigation (>= 1024px) — Start & Our World only */}
+      {(stage === 'TESTING_HOME' || stage === 'OUR_LITTLE_WORLD') && (
+        <MobileFloatingNav
+          currentStage={stage}
+          onNavigate={(targetStage) => {
+            window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+            setStage(targetStage);
+          }}
+        />
+      )}
 
       {/* Start-of-site Password Gate */}
       {!unlocked && <PasswordGate onUnlock={() => setUnlocked(true)} />}
