@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { MapPin, Sparkles } from 'lucide-react';
 
-const INK = '#2b1913';
-const INK_MUTED = 'rgba(43, 25, 19, 0.72)';
+const INK = '#382318';
+const INK_MUTED = '#654735';
 
 function PhotoFrame({ photo, onSelectPhoto, className = '', imgClassName = '', rotateDeg = 0 }) {
   if (!photo?.src) return null;
@@ -13,10 +13,10 @@ function PhotoFrame({ photo, onSelectPhoto, className = '', imgClassName = '', r
         e.stopPropagation();
         onSelectPhoto?.(photo, e.currentTarget);
       }}
-      className={`group relative block overflow-hidden rounded-[3px] bg-[#f7efe2] p-1.5 pb-4 text-left shadow-md transition-transform duration-200 hover:scale-[1.02] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#79263c] ${className}`}
+      className={`group relative block overflow-hidden rounded-[3px] bg-[#f7efe2] p-1.5 pb-4 text-left shadow-md transition-transform duration-200 hover:scale-[1.02] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#382318] ${className}`}
       style={{
         transform: rotateDeg ? `rotate(${rotateDeg}deg)` : undefined,
-        border: '1px solid rgba(43, 25, 19, 0.16)',
+        border: '1px solid rgba(56, 35, 24, 0.2)',
       }}
       aria-label={`View photograph: ${photo.alt || photo.caption || 'Memory'}`}
     >
@@ -45,7 +45,7 @@ function FoldedNote({ note }) {
   if (!note) return null;
 
   return (
-    <div className="mt-2">
+    <div className="mt-1.5">
       <button
         type="button"
         onClick={(e) => {
@@ -54,9 +54,9 @@ function FoldedNote({ note }) {
         }}
         className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium transition-colors"
         style={{
-          backgroundColor: open ? 'rgba(121, 38, 60, 0.14)' : 'rgba(43, 25, 19, 0.08)',
-          color: '#5a1e2e',
-          border: '1px dashed rgba(121, 38, 60, 0.35)',
+          backgroundColor: open ? 'rgba(56, 35, 24, 0.14)' : 'rgba(56, 35, 24, 0.08)',
+          color: INK,
+          border: '1px dashed rgba(56, 35, 24, 0.35)',
           fontFamily: "'Manrope', sans-serif",
         }}
       >
@@ -67,8 +67,8 @@ function FoldedNote({ note }) {
         <div
           className="mt-1.5 rounded-[3px] px-3 py-2 text-[13px] leading-snug shadow-sm"
           style={{
-            backgroundColor: 'rgba(255, 248, 235, 0.82)',
-            border: '1px solid rgba(43, 25, 19, 0.18)',
+            backgroundColor: 'rgba(255, 248, 235, 0.86)',
+            border: '1px solid rgba(56, 35, 24, 0.2)',
             color: INK,
             fontFamily: "'Caveat', cursive",
           }}
@@ -118,7 +118,7 @@ export function MemoryAlbumPage({ page, onSelectPhoto, isMobile = false }) {
           {page.signature && (
             <p
               className="pt-4 text-2xl"
-              style={{ fontFamily: "'Caveat', cursive", color: '#5a1e2e' }}
+              style={{ fontFamily: "'Caveat', cursive", color: INK_MUTED }}
             >
               {page.signature}
             </p>
@@ -133,7 +133,7 @@ export function MemoryAlbumPage({ page, onSelectPhoto, isMobile = false }) {
 
   return (
     <div
-      className="relative flex h-full w-full flex-col justify-between overflow-hidden px-5 py-5 select-none"
+      className="relative flex h-full w-full flex-col justify-between overflow-hidden px-6 py-5 select-none"
       style={{
         backgroundImage: "url('/aged_parchment.jpg')",
         backgroundSize: 'cover',
@@ -142,7 +142,7 @@ export function MemoryAlbumPage({ page, onSelectPhoto, isMobile = false }) {
       }}
     >
       {/* Header: date & location */}
-      <div className="flex items-center justify-between border-b border-[#2b1913]/15 pb-1.5 text-[10px] tracking-[0.14em] uppercase">
+      <div className="flex items-center justify-between border-b border-[#382318]/20 pb-1.5 text-[10px] tracking-[0.14em] uppercase">
         <span style={{ color: INK_MUTED, fontFamily: "'Manrope', sans-serif" }}>
           {page.date || ''}
         </span>
@@ -229,8 +229,8 @@ export function MemoryAlbumPage({ page, onSelectPhoto, isMobile = false }) {
           <>
             {page.quote && (
               <blockquote
-                className="border-l-2 border-[#79263c]/40 pl-3 text-[15px] italic leading-snug"
-                style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", color: '#4a1b26' }}
+                className="border-l-2 border-[#382318]/40 pl-3 text-[15px] italic leading-snug"
+                style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", color: INK_MUTED }}
               >
                 {page.quote}
               </blockquote>
@@ -273,29 +273,27 @@ export function MemoryAlbumPage({ page, onSelectPhoto, isMobile = false }) {
         )}
 
         {layout === 'F' && (
-          <>
-            <div className="flex items-start gap-3">
-              <PhotoFrame
-                photo={photos[0]}
-                onSelectPhoto={onSelectPhoto}
-                className="h-[165px] w-[48%] shrink-0"
-                rotateDeg={-1.2}
-              />
-              <p
-                className="text-[13px] leading-relaxed"
-                style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", color: INK }}
-              >
-                {page.caption}
-              </p>
-            </div>
-          </>
+          <div className="flex items-start gap-3">
+            <PhotoFrame
+              photo={photos[0]}
+              onSelectPhoto={onSelectPhoto}
+              className="h-[165px] w-[48%] shrink-0"
+              rotateDeg={-1.2}
+            />
+            <p
+              className="text-[13px] leading-relaxed"
+              style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", color: INK }}
+            >
+              {page.caption}
+            </p>
+          </div>
         )}
 
         <FoldedNote note={page.hiddenNote} />
       </div>
 
       {/* Footer page number */}
-      <div className="flex items-center justify-end border-t border-[#2b1913]/12 pt-1">
+      <div className="flex items-center justify-end border-t border-[#382318]/15 pt-1">
         <span
           className="text-[10px] tracking-[0.18em]"
           style={{ color: INK_MUTED, fontFamily: "'Manrope', sans-serif" }}

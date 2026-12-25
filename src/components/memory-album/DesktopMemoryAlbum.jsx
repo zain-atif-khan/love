@@ -1,59 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Grabfold } from 'grabfold';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { MemoryAlbumCover } from './MemoryAlbumCover';
 import { MemoryAlbumPage } from './MemoryAlbumPage';
 import { buildDesktopSheets } from './memoryAlbumHelpers';
 
-gsap.registerPlugin(ScrollTrigger);
-
 const BOOK_W = 400;
 const BOOK_H = 515;
 
-function buildBookKeyframes(totalSteps) {
-  const keyframes = [{ step: 0, progress: 0 }];
-  const openingEnd = 0.06;
-  const closingStart = 0.94;
-
-  if (totalSteps <= 1) {
-    keyframes.push({ step: 1, progress: 1 });
-    return keyframes;
-  }
-
-  keyframes.push({ step: 1, progress: openingEnd });
-  const interiorSteps = totalSteps - 2;
-  if (interiorSteps > 0) {
-    const interiorSpan = closingStart - openingEnd;
-    for (let s = 2; s < totalSteps; s++) {
-      const frac = (s - 1) / interiorSteps;
-      keyframes.push({ step: s, progress: openingEnd + frac * interiorSpan });
-    }
-  }
-  keyframes.push({ step: totalSteps, progress: 1 });
-  return keyframes;
-}
-
-function progressToBookStep(progress, keyframes) {
-  if (progress <= 0) return 0;
-  if (progress >= 1) return keyframes[keyframes.length - 1].step;
-  for (let i = 0; i < keyframes.length - 1; i++) {
-    const k0 = keyframes[i];
-    const k1 = keyframes[i + 1];
-    if (progress >= k0.progress && progress <= k1.progress) {
-      const localT = (progress - k0.progress) / (k1.progress - k0.progress);
-      return k0.step + localT * (k1.step - k0.step);
-    }
-  }
-  return keyframes[keyframes.length - 1].step;
-}
-
 function applyGrabfoldStep(book, step, totalSteps) {
-  if (!book || typeof book.jumpTo !== 'function') return;
+  if (!book) return;
   const clamped = Math.max(0, Math.min(totalSteps, Math.round(step)));
-  book.jumpTo(clamped);
+  if (typeof book.turnTo === 'function') {
+    book.turnTo(clamped);
+  } else if (typeof book.jumpTo === 'function') {
+    book.jumpTo(clamped);
+  }
 }
 
 function CoverHingeCrease({ side }) {
@@ -79,8 +42,8 @@ function GutterCurvatureShading({ side }) {
         [side]: 0,
         background:
           side === 'left'
-            ? 'linear-gradient(90deg, rgba(43,25,19,0.24) 0%, rgba(43,25,19,0.06) 55%, transparent 100%)'
-            : 'linear-gradient(270deg, rgba(43,25,19,0.24) 0%, rgba(43,25,19,0.06) 55%, transparent 100%)',
+            ? 'linear-gradient(90deg, rgba(56,35,24,0.24) 0%, rgba(56,35,24,0.06) 55%, transparent 100%)'
+            : 'linear-gradient(270deg, rgba(56,35,24,0.24) 0%, rgba(56,35,24,0.06) 55%, transparent 100%)',
       }}
     />
   );
@@ -93,17 +56,12 @@ export function DesktopMemoryAlbum({
   onStepChange,
   onSelectPhoto,
 }) {
-  const sectionRef = useRef(null);
-  const stageRef = useRef(null);
   const bookContainerRef = useRef(null);
   const bookRef = useRef(null);
-  const stRef = useRef(null);
 
   const sheets = useMemo(() => buildDesktopSheets(pages), [pages]);
-  // Total individual pages in Grabfold: front cover (1) + 2*sheets + back cover (1)
   const totalPages = 2 + sheets.length * 2;
   const totalSteps = sheets.length + 1;
-  const keyframes = useMemo(() => buildBookKeyframes(totalSteps), [totalSteps]);
 
   const [currentStep, setCurrentStep] = useState(
     Math.max(0, Math.min(totalSteps, initialStep))
@@ -123,7 +81,7 @@ export function DesktopMemoryAlbum({
     [totalSteps, onStepChange]
   );
 
-  // Mount Grabfold instance
+  // Mount Grabfold instance (manual drag + button-driven only, no scroll hijacking)
   useEffect(() => {
     const container = bookContainerRef.current;
     if (!container) return undefined;
@@ -191,7 +149,7 @@ export function DesktopMemoryAlbum({
 
     if (initialStep > 0) {
       queueMicrotask(() => {
-        applyGrabfoldStep(book, initialStep, totalSteps);
+        book.jumpTo?.(Math.max(0, Math.min(totalSteps, initialStep)));
       });
     }
 
@@ -201,42 +159,6 @@ export function DesktopMemoryAlbum({
       bookRef.current = null;
     };
   }, [config, sheets, totalPages, totalSteps, initialStep, onStepChange, onSelectPhoto, jumpToStep]);
-
-  // GSAP ScrollTrigger pinning + scrub
-  useEffect(() => {
-    const section = sectionRef.current;
-    const stage = stageRef.current;
-    if (!section || !stage) return undefined;
-
-    const scrollDistance = Math.max(1600, totalSteps * 320);
-
-    const ctx = gsap.context(() => {
-      stRef.current = ScrollTrigger.create({
-        trigger: section,
-        start: 'top top',
-        end: `+=${scrollDistance}`,
-        pin: stage,
-        scrub: 0.45,
-        anticipatePin: 1,
-        onUpdate: (self) => {
-          const targetStep = Math.round(progressToBookStep(self.progress, keyframes));
-          if (targetStep !== currentStepRef.current) {
-            currentStepRef.current = targetStep;
-            setCurrentStep(targetStep);
-            onStepChange?.(targetStep);
-            queueMicrotask(() => {
-              applyGrabfoldStep(bookRef.current, targetStep, totalSteps);
-            });
-          }
-        },
-      });
-    }, section);
-
-    return () => {
-      ctx.revert();
-      stRef.current = null;
-    };
-  }, [keyframes, totalSteps, onStepChange]);
 
   // Keyboard arrow navigation
   useEffect(() => {
@@ -252,30 +174,28 @@ export function DesktopMemoryAlbum({
   }, [jumpToStep]);
 
   return (
-    <section ref={sectionRef} className="memory-album-scope relative w-full bg-black">
-      <div
-        ref={stageRef}
-        className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-black px-6 py-8"
-      >
-        {/* Book stage */}
+    <section className="memory-album-scope relative w-full bg-black pt-6 pb-16">
+      <div className="mx-auto flex max-w-5xl flex-col items-center justify-center px-6">
+        {/* Book stage in normal document flow */}
         <div
           ref={bookContainerRef}
           className="relative flex items-center justify-center"
           style={{
             width: `${BOOK_W * 2}px`,
             height: `${BOOK_H}px`,
-            maxWidth: '94vw',
+            maxWidth: '92vw',
             filter: 'drop-shadow(0 28px 50px rgba(0,0,0,0.85))',
           }}
         />
 
-        {/* Minimalist blush-pink & black controls */}
-        <div className="mt-7 flex items-center gap-3">
+        {/* Minimal blush-pink text controls */}
+        <div className="mt-8 flex items-center gap-6">
           <button
             type="button"
             onClick={() => jumpToStep(currentStep - 1)}
             disabled={currentStep <= 0}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-xs tracking-wider text-white/85 transition-colors hover:border-[#f498b0]/50 hover:text-[#f498b0] disabled:cursor-not-allowed disabled:opacity-35"
+            className="inline-flex items-center gap-1.5 bg-transparent border-0 px-2 py-1 text-xs tracking-[0.16em] uppercase text-[#f498b0] transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-30"
+            style={{ fontFamily: "'Manrope', sans-serif" }}
           >
             <ChevronLeft className="h-3.5 w-3.5" />
             Previous
@@ -296,7 +216,8 @@ export function DesktopMemoryAlbum({
             type="button"
             onClick={() => jumpToStep(currentStep + 1)}
             disabled={currentStep >= totalSteps}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#f498b0]/40 bg-[#f498b0]/10 px-4 py-2 text-xs tracking-wider text-[#f498b0] transition-colors hover:bg-[#f498b0]/20 disabled:cursor-not-allowed disabled:opacity-35"
+            className="inline-flex items-center gap-1.5 bg-transparent border-0 px-2 py-1 text-xs tracking-[0.16em] uppercase text-[#f498b0] transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-30"
+            style={{ fontFamily: "'Manrope', sans-serif" }}
           >
             Next
             <ChevronRight className="h-3.5 w-3.5" />
@@ -307,9 +228,10 @@ export function DesktopMemoryAlbum({
               type="button"
               onClick={() => jumpToStep(0)}
               title="Back to cover"
-              className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-transparent px-3 py-2 text-xs text-white/55 transition-colors hover:border-white/25 hover:text-white/90"
+              className="inline-flex items-center gap-1 bg-transparent border-0 px-2 py-1 text-xs tracking-wider text-white/50 transition-colors hover:text-[#f498b0]"
+              style={{ fontFamily: "'Manrope', sans-serif" }}
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-3 w-3" />
               Beginning
             </button>
           )}

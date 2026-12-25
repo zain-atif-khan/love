@@ -1,11 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { MemoryAlbumCover } from './MemoryAlbumCover';
 import { MemoryAlbumPage } from './MemoryAlbumPage';
-
-gsap.registerPlugin(ScrollTrigger);
 
 const STUB_HEIGHT = 18;
 const PERF_RADIUS = 5;
@@ -61,12 +57,8 @@ export function MobileMemoryAlbum({
   onPageIndexChange,
   onSelectPhoto,
 }) {
-  const sectionRef = useRef(null);
-  const stageRef = useRef(null);
   const layerRefs = useRef([]);
-  const stRef = useRef(null);
 
-  // Stack: Front Cover (0), pages[0..N-1] (1..N), Back Cover (N+1)
   const items = useMemo(() => {
     return [
       { id: 'mobile-front-cover', type: 'front-cover' },
@@ -75,7 +67,7 @@ export function MobileMemoryAlbum({
     ];
   }, [pages]);
 
-  const totalTearable = items.length - 1; // Back cover stays pinned at the bottom
+  const totalTearable = items.length - 1;
   const [activeIndex, setActiveIndex] = useState(
     Math.max(0, Math.min(totalTearable, initialPageIndex))
   );
@@ -98,47 +90,6 @@ export function MobileMemoryAlbum({
     syncLayersToIndex(activeIndexRef.current);
   }, [syncLayersToIndex]);
 
-  // GSAP ScrollTrigger for mobile perforated tearing
-  useEffect(() => {
-    const section = sectionRef.current;
-    const stage = stageRef.current;
-    if (!section || !stage) return undefined;
-
-    const scrollDistance = Math.max(1800, totalTearable * 340);
-
-    const ctx = gsap.context(() => {
-      stRef.current = ScrollTrigger.create({
-        trigger: section,
-        start: 'top top',
-        end: `+=${scrollDistance}`,
-        pin: stage,
-        scrub: 0.35,
-        anticipatePin: 1,
-        onUpdate: (self) => {
-          const exactPos = self.progress * totalTearable;
-          const nextIdx = Math.min(totalTearable, Math.floor(exactPos + 0.02));
-          if (nextIdx !== activeIndexRef.current) {
-            activeIndexRef.current = nextIdx;
-            setActiveIndex(nextIdx);
-            onPageIndexChange?.(nextIdx);
-          }
-
-          for (let i = 0; i < totalTearable; i++) {
-            const el = layerRefs.current[i];
-            if (!el) continue;
-            const localT = exactPos - i;
-            applyHorizontalTicketTear(el, localT);
-          }
-        },
-      });
-    }, section);
-
-    return () => {
-      ctx.revert();
-      stRef.current = null;
-    };
-  }, [totalTearable, onPageIndexChange]);
-
   const goToIndex = useCallback(
     (nextIdx) => {
       const clamped = Math.max(0, Math.min(totalTearable, nextIdx));
@@ -150,7 +101,7 @@ export function MobileMemoryAlbum({
     [totalTearable, onPageIndexChange, syncLayersToIndex]
   );
 
-  // Pointer drag-to-tear on the active top card
+  // Pointer drag-to-tear along the top perforation (no scroll hijacking)
   const dragState = useRef({ active: false, startX: 0, idx: 0 });
 
   const handlePointerDown = (idx, e) => {
@@ -181,16 +132,12 @@ export function MobileMemoryAlbum({
 
   return (
     <section
-      ref={sectionRef}
-      className="memory-album-scope relative w-full bg-black"
+      className="memory-album-scope relative w-full bg-black pt-4 pb-14"
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
     >
-      <div
-        ref={stageRef}
-        className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-black px-4 py-6"
-      >
+      <div className="mx-auto flex flex-col items-center justify-center px-4">
         {/* Book stack */}
         <div className="relative h-[475px] w-[330px] max-w-[90vw]">
           {/* Top perforated leather stub */}
@@ -198,7 +145,7 @@ export function MobileMemoryAlbum({
             className="pointer-events-none absolute top-0 right-0 left-0 z-30"
             style={{
               height: `${STUB_HEIGHT}px`,
-              backgroundColor: '#24130C',
+              backgroundColor: '#352017',
               borderTopLeftRadius: '6px',
               borderTopRightRadius: '6px',
               WebkitMaskImage: stubMask,
@@ -224,6 +171,7 @@ export function MobileMemoryAlbum({
                   zIndex,
                   WebkitMaskImage: item.type === 'page' ? ticketMask : undefined,
                   maskImage: item.type === 'page' ? ticketMask : undefined,
+                  transition: 'transform 0.35s ease, opacity 0.35s ease',
                   willChange: 'transform, opacity',
                 }}
               >
@@ -256,16 +204,17 @@ export function MobileMemoryAlbum({
           })}
         </div>
 
-        {/* Minimalist mobile controls */}
-        <div className="mt-6 flex items-center gap-2.5">
+        {/* Minimal blush-pink text controls */}
+        <div className="mt-6 flex items-center gap-4">
           <button
             type="button"
             onClick={() => goToIndex(activeIndex - 1)}
             disabled={activeIndex <= 0}
-            className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-2 text-xs text-white/85 transition-colors hover:border-[#f498b0]/50 hover:text-[#f498b0] disabled:opacity-35"
+            className="inline-flex items-center gap-1 bg-transparent border-0 px-2 py-1 text-xs tracking-[0.14em] uppercase text-[#f498b0] disabled:opacity-30"
+            style={{ fontFamily: "'Manrope', sans-serif" }}
           >
             <ChevronLeft className="h-3.5 w-3.5" />
-            Prev
+            Previous
           </button>
 
           <span
@@ -283,7 +232,8 @@ export function MobileMemoryAlbum({
             type="button"
             onClick={() => goToIndex(activeIndex + 1)}
             disabled={activeIndex >= totalTearable}
-            className="inline-flex items-center gap-1 rounded-full border border-[#f498b0]/40 bg-[#f498b0]/10 px-3.5 py-2 text-xs text-[#f498b0] transition-colors hover:bg-[#f498b0]/20 disabled:opacity-35"
+            className="inline-flex items-center gap-1 bg-transparent border-0 px-2 py-1 text-xs tracking-[0.14em] uppercase text-[#f498b0] disabled:opacity-30"
+            style={{ fontFamily: "'Manrope', sans-serif" }}
           >
             Next
             <ChevronRight className="h-3.5 w-3.5" />
@@ -294,7 +244,7 @@ export function MobileMemoryAlbum({
               type="button"
               onClick={() => goToIndex(0)}
               aria-label="Back to cover"
-              className="inline-flex items-center justify-center rounded-full border border-white/10 p-2 text-white/55 hover:text-white"
+              className="inline-flex items-center justify-center bg-transparent border-0 p-1 text-white/50 hover:text-[#f498b0]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>

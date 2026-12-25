@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Lock, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { useExperience } from '../context/ExperienceContext';
 
-const VALID_DIGITS = new Set(['26122006', '09122007']);
+const DEFAULT_DIGITS = ['26122006', '09122007'];
 
 function formatDateInput(raw) {
   const digits = raw.replace(/\D/g, '').slice(0, 8);
@@ -11,6 +12,15 @@ function formatDateInput(raw) {
 }
 
 export function PasswordGate({ onUnlock }) {
+  const { config } = useExperience();
+  const validDigits = useMemo(() => {
+    const envRaw = import.meta.env.VITE_ACCESS_PASSWORDS;
+    const envList = envRaw ? envRaw.split(',').map((s) => s.trim()).filter(Boolean) : [];
+    const list = envList.length > 0 ? envList : config?.identity?.accessPasswords;
+    const source = Array.isArray(list) && list.length > 0 ? list : DEFAULT_DIGITS;
+    return new Set(source.map((p) => String(p).replace(/\D/g, '')));
+  }, [config]);
+
   const [value, setValue] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -18,7 +28,7 @@ export function PasswordGate({ onUnlock }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     const digits = value.replace(/\D/g, '');
-    if (VALID_DIGITS.has(digits)) {
+    if (validDigits.has(digits)) {
       try {
         sessionStorage.setItem('proposal_unlocked', 'true');
       } catch {
