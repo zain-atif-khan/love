@@ -318,6 +318,192 @@ export function WorldEditor({ draft, updateDraft, selectedId, onUnfillHearts, up
                 : 'Letter to Our Future Selves'}
       </h2>
 
+      {tab === 'home' && (
+        <div className="space-y-4">
+          <Field
+            label="Main Heading"
+            value={world.home?.heading}
+            onChange={(v) =>
+              updateDraft((p) => ({
+                ...p,
+                world: { ...p.world, home: { ...(p.world?.home || {}), heading: v } },
+              }))
+            }
+          />
+          <Field
+            label="Relationship Start Date (ISO)"
+            value={world.home?.relationshipStartDate}
+            onChange={(v) =>
+              updateDraft((p) => ({
+                ...p,
+                world: { ...p.world, home: { ...(p.world?.home || {}), relationshipStartDate: v } },
+              }))
+            }
+          />
+        </div>
+      )}
+
+      {tab === 'soundtrack' && (
+        <div className="space-y-4">
+          <button
+            type="button"
+            onClick={() =>
+              updateDraft((p) => ({
+                ...p,
+                world: {
+                  ...p.world,
+                  soundtrack: {
+                    ...(p.world?.soundtrack || {}),
+                    songs: [
+                      ...(p.world?.soundtrack?.songs || []),
+                      { id: `song-${Date.now()}`, title: 'New Song', artist: '', memory: '', audioUrl: '', artworkUrl: '' },
+                    ],
+                  },
+                },
+              }))
+            }
+            className="cursor-pointer border border-[#f498b0]/60 bg-transparent px-3 py-1 text-[11px] uppercase text-[#f498b0]"
+          >
+            + Add Song
+          </button>
+          {(world.soundtrack?.songs || []).map((song, idx) => (
+            <div key={song.id || idx} className="space-y-2 border-t border-white/10 pt-3">
+              <div className="flex items-center justify-between text-[11px] text-white/55">
+                <span>Song #{idx + 1}</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateDraft((p) => ({
+                      ...p,
+                      world: {
+                        ...p.world,
+                        soundtrack: {
+                          ...p.world?.soundtrack,
+                          songs: (p.world?.soundtrack?.songs || []).filter((_, i) => i !== idx),
+                        },
+                      },
+                    }))
+                  }
+                  className="cursor-pointer border-0 bg-transparent text-[#f498b0]/80"
+                >
+                  Remove
+                </button>
+              </div>
+              <Field
+                label="Title"
+                value={song.title}
+                onChange={(v) =>
+                  updateDraft((p) => {
+                    const list = [...(p.world?.soundtrack?.songs || [])];
+                    list[idx] = { ...list[idx], title: v };
+                    return { ...p, world: { ...p.world, soundtrack: { ...p.world?.soundtrack, songs: list } } };
+                  })
+                }
+              />
+              <Field
+                label="Artist"
+                value={song.artist}
+                onChange={(v) =>
+                  updateDraft((p) => {
+                    const list = [...(p.world?.soundtrack?.songs || [])];
+                    list[idx] = { ...list[idx], artist: v };
+                    return { ...p, world: { ...p.world, soundtrack: { ...p.world?.soundtrack, songs: list } } };
+                  })
+                }
+              />
+              <MediaPicker
+                type="audio"
+                category="soundtrack"
+                activeUrl={song.audioUrl}
+                mediaLibrary={draft.mediaLibrary || []}
+                uploadMedia={uploadMedia}
+                onSelect={(url) =>
+                  updateDraft((p) => {
+                    const list = [...(p.world?.soundtrack?.songs || [])];
+                    list[idx] = { ...list[idx], audioUrl: url };
+                    return { ...p, world: { ...p.world, soundtrack: { ...p.world?.soundtrack, songs: list } } };
+                  })
+                }
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === 'places' && (
+        <div className="space-y-4">
+          <button
+            type="button"
+            onClick={() =>
+              updateDraft((p) => ({
+                ...p,
+                world: {
+                  ...p.world,
+                  places: {
+                    ...(p.world?.places || {}),
+                    places: [
+                      ...(p.world?.places?.places || []),
+                      { id: `place-${Date.now()}`, name: 'New Place', location: '', date: '', description: '' },
+                    ],
+                  },
+                },
+              }))
+            }
+            className="cursor-pointer border border-[#f498b0]/60 bg-transparent px-3 py-1 text-[11px] uppercase text-[#f498b0]"
+          >
+            + Add Place
+          </button>
+          {(world.places?.places || []).map((pl, idx) => (
+            <div key={pl.id || idx} className="space-y-2 border-t border-white/10 pt-3">
+              <div className="flex items-center justify-between text-[11px] text-white/55">
+                <span>Place #{idx + 1}</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateDraft((p) => ({
+                      ...p,
+                      world: {
+                        ...p.world,
+                        places: {
+                          ...p.world?.places,
+                          places: (p.world?.places?.places || []).filter((_, i) => i !== idx),
+                        },
+                      },
+                    }))
+                  }
+                  className="cursor-pointer border-0 bg-transparent text-[#f498b0]/80"
+                >
+                  Remove
+                </button>
+              </div>
+              <Field
+                label="Place Name"
+                value={pl.name}
+                onChange={(v) =>
+                  updateDraft((p) => {
+                    const list = [...(p.world?.places?.places || [])];
+                    list[idx] = { ...list[idx], name: v };
+                    return { ...p, world: { ...p.world, places: { ...p.world?.places, places: list } } };
+                  })
+                }
+              />
+              <Field
+                label="Description"
+                value={pl.description}
+                multiline
+                onChange={(v) =>
+                  updateDraft((p) => {
+                    const list = [...(p.world?.places?.places || [])];
+                    list[idx] = { ...list[idx], description: v };
+                    return { ...p, world: { ...p.world, places: { ...p.world?.places, places: list } } };
+                  })
+                }
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
       {tab === 'hearts' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -443,6 +629,141 @@ export function WorldEditor({ draft, updateDraft, selectedId, onUnfillHearts, up
           <p className="text-xs text-white/55">
             Configured Questions: {(world.quiz?.questions || []).length}
           </p>
+        </div>
+      )}
+
+      {tab === 'bucket' && (
+        <div className="space-y-4">
+          <button
+            type="button"
+            onClick={() =>
+              updateDraft((p) => ({
+                ...p,
+                world: {
+                  ...p.world,
+                  bucketList: {
+                    ...(p.world?.bucketList || {}),
+                    items: [
+                      ...(p.world?.bucketList?.items || []),
+                      { id: `bucket-${Date.now()}`, title: 'New Dream', description: '' },
+                    ],
+                  },
+                },
+              }))
+            }
+            className="cursor-pointer border border-[#f498b0]/60 bg-transparent px-3 py-1 text-[11px] uppercase text-[#f498b0]"
+          >
+            + Add Item
+          </button>
+          {(world.bucketList?.items || []).map((item, idx) => (
+            <div key={item.id || idx} className="space-y-2 border-t border-white/10 pt-3">
+              <div className="flex items-center justify-between text-[11px] text-white/55">
+                <span>Item #{idx + 1}</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateDraft((p) => ({
+                      ...p,
+                      world: {
+                        ...p.world,
+                        bucketList: {
+                          ...p.world?.bucketList,
+                          items: (p.world?.bucketList?.items || []).filter((_, i) => i !== idx),
+                        },
+                      },
+                    }))
+                  }
+                  className="cursor-pointer border-0 bg-transparent text-[#f498b0]/80"
+                >
+                  Remove
+                </button>
+              </div>
+              <Field
+                label="Title"
+                value={item.title}
+                onChange={(v) =>
+                  updateDraft((p) => {
+                    const list = [...(p.world?.bucketList?.items || [])];
+                    list[idx] = { ...list[idx], title: v };
+                    return { ...p, world: { ...p.world, bucketList: { ...p.world?.bucketList, items: list } } };
+                  })
+                }
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === 'dates' && (
+        <div className="space-y-4">
+          <button
+            type="button"
+            onClick={() =>
+              updateDraft((p) => ({
+                ...p,
+                world: {
+                  ...p.world,
+                  specialDates: {
+                    ...(p.world?.specialDates || {}),
+                    dates: [
+                      ...(p.world?.specialDates?.dates || []),
+                      { id: `date-${Date.now()}`, title: 'New Special Date', date: '2026-12-25', message: '' },
+                    ],
+                  },
+                },
+              }))
+            }
+            className="cursor-pointer border border-[#f498b0]/60 bg-transparent px-3 py-1 text-[11px] uppercase text-[#f498b0]"
+          >
+            + Add Date
+          </button>
+          {(world.specialDates?.dates || []).map((d, idx) => (
+            <div key={d.id || idx} className="space-y-2 border-t border-white/10 pt-3">
+              <div className="flex items-center justify-between text-[11px] text-white/55">
+                <span>Date #{idx + 1}</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateDraft((p) => ({
+                      ...p,
+                      world: {
+                        ...p.world,
+                        specialDates: {
+                          ...p.world?.specialDates,
+                          dates: (p.world?.specialDates?.dates || []).filter((_, i) => i !== idx),
+                        },
+                      },
+                    }))
+                  }
+                  className="cursor-pointer border-0 bg-transparent text-[#f498b0]/80"
+                >
+                  Remove
+                </button>
+              </div>
+              <Field
+                label="Occasion"
+                value={d.title}
+                onChange={(v) =>
+                  updateDraft((p) => {
+                    const list = [...(p.world?.specialDates?.dates || [])];
+                    list[idx] = { ...list[idx], title: v };
+                    return { ...p, world: { ...p.world, specialDates: { ...p.world?.specialDates, dates: list } } };
+                  })
+                }
+              />
+              <Field
+                label="Date (YYYY-MM-DD)"
+                value={d.date}
+                onChange={(v) =>
+                  updateDraft((p) => {
+                    const list = [...(p.world?.specialDates?.dates || [])];
+                    list[idx] = { ...list[idx], date: v };
+                    return { ...p, world: { ...p.world, specialDates: { ...p.world?.specialDates, dates: list } } };
+                  })
+                }
+              />
+            </div>
+          ))}
         </div>
       )}
 
