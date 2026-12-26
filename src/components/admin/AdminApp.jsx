@@ -218,6 +218,18 @@ export function AdminApp() {
             key={replayKey}
             config={draft.cinematic?.memories}
             universeConfig={draft.cinematic?.universe}
+            editMode={inspectorOpen}
+            mediaLibrary={draft.mediaLibrary || []}
+            uploadMedia={uploadMedia}
+            onUpdateMemories={(next) =>
+              updateDraft((p) => ({ ...p, cinematic: { ...p.cinematic, memories: next } }))
+            }
+            onUpdateUniverse={(patch) =>
+              updateDraft((p) => ({
+                ...p,
+                cinematic: { ...p.cinematic, universe: { ...(p.cinematic?.universe || {}), ...patch } },
+              }))
+            }
           />
         );
       case 'cin-twolives':
@@ -260,11 +272,13 @@ export function AdminApp() {
           <StaticAlbumPreview
             key={replayKey}
             config={world.memoryAlbum}
-            selectedPageKey={selectedAlbumKey}
-            onSelectPage={(k) => {
-              setSelectedAlbumKey(k);
-              setInspectorOpen(true);
-            }}
+            editMode={inspectorOpen}
+            onUpdateAlbum={(patch) =>
+              updateDraft((p) => ({
+                ...p,
+                world: { ...p.world, memoryAlbum: { ...p.world?.memoryAlbum, ...patch } },
+              }))
+            }
           />
         );
       case 'world-quiz':
@@ -272,11 +286,13 @@ export function AdminApp() {
           <StaticQuizPreview
             key={replayKey}
             config={world.quiz}
-            selectedQuestionId={selectedQuizId || world.quiz?.questions?.[0]?.id}
-            onSelectQuestion={(id) => {
-              setSelectedQuizId(id);
-              setInspectorOpen(true);
-            }}
+            editMode={inspectorOpen}
+            onUpdateQuiz={(patch) =>
+              updateDraft((p) => ({
+                ...p,
+                world: { ...p.world, quiz: { ...p.world?.quiz, ...patch } },
+              }))
+            }
           />
         );
       case 'world-likely':
@@ -448,7 +464,7 @@ export function AdminApp() {
           </div>
         )}
 
-        {/* Central Live Canvas + Contextual Inspector */}
+        {/* Central Live Canvas (Full Width, Direct Inline Editing) */}
         <div className="flex min-h-0 flex-1 overflow-hidden">
           <main className="flex-1 overflow-y-auto bg-[#080808] p-4 sm:p-6">
             <div
@@ -459,36 +475,6 @@ export function AdminApp() {
               {renderLiveCanvas()}
             </div>
           </main>
-
-          {inspectorOpen && (
-            <aside key={selectedId} className="w-80 shrink-0 overflow-y-auto border-l border-[#272727] bg-[#101010] p-5">
-              {selectedId.startsWith('cin-') && (
-                <CinematicEditor
-                  draft={draft}
-                  updateDraft={updateDraft}
-                  uploadMedia={uploadMedia}
-                  selectedId={selectedId}
-                  selectedLabel={activeItem.label}
-                />
-              )}
-              {selectedId.startsWith('world-') && (
-                <WorldEditor
-                  draft={draft}
-                  updateDraft={updateDraft}
-                  selectedId={selectedId}
-                  uploadMedia={uploadMedia}
-                  selectedAlbumKey={selectedAlbumKey}
-                  onSelectAlbumKey={setSelectedAlbumKey}
-                  selectedQuizId={selectedQuizId}
-                  onSelectQuizId={setSelectedQuizId}
-                  onUnfillHearts={() => setReplayKey((k) => k + 1)}
-                />
-              )}
-              {selectedId.startsWith('gen-') && (
-                <PersonalInfoEditor draft={draft} updateDraft={updateDraft} />
-              )}
-            </aside>
-          )}
         </div>
       </div>
     </div>

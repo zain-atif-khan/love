@@ -11,6 +11,7 @@ import { PasswordGate } from './components/PasswordGate';
 import MobileFloatingNav from './components/MobileFloatingNav';
 import { AdminApp } from './components/admin/AdminApp';
 import { ExperienceProvider } from './context/ExperienceContext';
+import { OrientationPrompt } from './components/OrientationPrompt';
 import { loadLoveStoryData } from './scene/loadLoveStory';
 import { loadMasterRoseData } from './data/loadMasterRose';
 import { soundtrack } from './audio/soundtrackManager';
@@ -60,10 +61,20 @@ function ProposalApp() {
   const [isPortrait, setIsPortrait] = useState(() => checkIsPortrait());
 
   // Session-level persistent flag: Orientation intro must ONLY appear ONCE
-  const [hasCompletedOrientation, setHasCompletedOrientation] = useState(() => {
-    // If opening directly on desktop or mobile landscape, mark completed immediately
-    return !checkIsMobile() || !checkIsPortrait();
-  });
+  const [orientationBypassed, setOrientationBypassed] = useState(false);
+
+  const needsLandscape =
+    isMobile &&
+    isPortrait &&
+    !orientationBypassed &&
+    stage !== 'OUR_LITTLE_WORLD' &&
+    stage !== 'ORIENTATION_INTRO';
+
+  const needsPortrait =
+    isMobile &&
+    !isPortrait &&
+    !orientationBypassed &&
+    stage === 'OUR_LITTLE_WORLD';
 
   // Stages:
   // 'ORIENTATION_INTRO' (mobile portrait first visit only)
@@ -75,8 +86,21 @@ function ProposalApp() {
     if (typeof window !== 'undefined' && window.location.pathname === '/our-world') {
       return 'OUR_LITTLE_WORLD';
     }
-    return 'TESTING_HOME';
+    const mobile = checkIsMobile();
+    const portrait = checkIsPortrait();
+    if (mobile && portrait) {
+      return 'ORIENTATION_INTRO';
+    }
+    return 'OPENING_DEDICATION';
   });
+
+  // Prevent browser scroll restoration so fresh loads always start at the top
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+    window.scrollTo(0, 0);
+  }, []);
 
   // Preload proposal artwork and master rose binary in memory immediately on startup
   useEffect(() => {
@@ -261,8 +285,8 @@ function ProposalApp() {
       {/* Unobtrusive Audio Unlock Prompt (shown ONLY if browser blocks autoplay) */}
       <SoundUnlockPrompt isMobile={isMobile} isPortrait={isPortrait} />
 
-      {/* Floating Glassmorphism Section Navigation (>= 1024px) — Start & Our World only */}
-      {(stage === 'TESTING_HOME' || stage === 'OUR_LITTLE_WORLD') && (
+      {/* Floating Glassmorphism Section Navigation (>= 1024px Desktop only) */}
+      {!isMobile && (stage === 'OPENING_DEDICATION' || stage === 'OUR_LITTLE_WORLD') && (
         <MobileFloatingNav
           currentStage={stage}
           onNavigate={(targetStage) => {
@@ -274,6 +298,20 @@ function ProposalApp() {
 
       {/* Start-of-site Password Gate */}
       {!unlocked && <PasswordGate onUnlock={() => setUnlocked(true)} />}
+
+      {/* Section-Based Mobile Orientation Controller */}
+      {unlocked && needsLandscape && (
+        <OrientationPrompt
+          target="landscape"
+          onContinueAnyway={() => setOrientationBypassed(true)}
+        />
+      )}
+      {unlocked && needsPortrait && (
+        <OrientationPrompt
+          target="portrait"
+          onContinueAnyway={() => setOrientationBypassed(true)}
+        />
+      )}
     </main>
   );
 }
