@@ -63,19 +63,6 @@ function ProposalApp() {
   // Session-level persistent flag: Orientation intro must ONLY appear ONCE
   const [orientationBypassed, setOrientationBypassed] = useState(false);
 
-  const needsLandscape =
-    isMobile &&
-    isPortrait &&
-    !orientationBypassed &&
-    stage !== 'OUR_LITTLE_WORLD' &&
-    stage !== 'ORIENTATION_INTRO';
-
-  const needsPortrait =
-    isMobile &&
-    !isPortrait &&
-    !orientationBypassed &&
-    stage === 'OUR_LITTLE_WORLD';
-
   // Stages:
   // 'ORIENTATION_INTRO' (mobile portrait first visit only)
   // 'OPENING_DEDICATION' (opening dedication before rose forms)
@@ -93,6 +80,19 @@ function ProposalApp() {
     }
     return 'OPENING_DEDICATION';
   });
+
+  const needsLandscape =
+    isMobile &&
+    isPortrait &&
+    !orientationBypassed &&
+    stage !== 'OUR_LITTLE_WORLD' &&
+    stage !== 'ORIENTATION_INTRO';
+
+  const needsPortrait =
+    isMobile &&
+    !isPortrait &&
+    !orientationBypassed &&
+    stage === 'OUR_LITTLE_WORLD';
 
   // Prevent browser scroll restoration so fresh loads always start at the top
   useEffect(() => {
