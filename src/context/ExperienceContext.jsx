@@ -37,6 +37,15 @@ export function ExperienceProvider({ experienceId = 'default', children }) {
     async function loadFromSupabase() {
       setLoading(true);
       try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) {
+          if (!cancelled) {
+            setConfig(defaultConfig);
+            setSource('local');
+          }
+          return;
+        }
+
         const { data: expRow } = await supabase
           .from('love_experiences')
           .select('revision, config')
