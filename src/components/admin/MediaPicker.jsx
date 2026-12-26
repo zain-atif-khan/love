@@ -63,31 +63,35 @@ export function MediaPicker({
   };
 
   const handleFileChange = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file || !uploadMedia) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0 || !uploadMedia) return;
 
     const isAudio = type === 'audio';
-    if (isAudio && !file.type.startsWith('audio/')) {
-      setError('Please select a valid audio file (MP3, WAV, M4A).');
-      return;
-    }
-    if (!isAudio && !file.type.startsWith('image/')) {
-      setError('Please select a valid image file (JPEG, PNG, WebP).');
-      return;
-    }
-    if (file.size > (isAudio ? 25 : 15) * 1024 * 1024) {
-      setError(`File exceeds ${isAudio ? 25 : 15}MB limit.`);
-      return;
-    }
-
     setError('');
     setUploading(true);
     setProgress(0);
 
     try {
-      const durationSec = isAudio ? await readAudioDuration(file) : 0;
-      const entry = await uploadMedia(category, file, setProgress);
-      onSelect?.(entry.url, { ...entry, durationSec });
+      for (const file of files) {
+        if (isAudio && !file.type.startsWith('audio/')) {
+          setError('Please select a valid audio file (MP3, WAV, M4A).');
+          continue;
+        }
+        if (!isAudio && !file.type.startsWith('image/')) {
+          setError('Please select a valid image file (JPEG, PNG, WebP).');
+          continue;
+        }
+        if (file.size > (isAudio ? 25 : 15) * 1024 * 1024) {
+          setError(`File exceeds ${isAudio ? 25 : 15}MB limit.`);
+          continue;
+        }
+
+        const durationSec = isAudio ? await readAudioDuration(file) : 0;
+        const entry = await uploadMedia(category, file, setProgress);
+        if (files.length === 1) {
+          onSelect?.(entry.url, { ...entry, durationSec });
+        }
+      }
     } catch (err) {
       setError(err?.message || 'Upload failed.');
     } finally {
@@ -95,7 +99,20 @@ export function MediaPicker({
     }
   };
 
-  const filteredLibrary = mediaLibrary.filter((m) =>
+  const baseLibrary =
+    category === 'voice-messages'
+      ? [
+          {
+            id: 'bundled-voice-confession',
+            url: '/voice_confession.wav',
+            name: 'voice_confession.wav (Original)',
+            type: 'audio/wav',
+          },
+          ...mediaLibrary.filter((m) => m.url !== '/voice_confession.wav'),
+        ]
+      : mediaLibrary;
+
+  const filteredLibrary = baseLibrary.filter((m) =>
     type === 'audio' ? m.type?.startsWith('audio/') : m.type?.startsWith('image/')
   );
 
@@ -107,6 +124,7 @@ export function MediaPicker({
           <input
             type="file"
             accept={type === 'audio' ? 'audio/*' : 'image/*'}
+            multiple={type === 'audio'}
             onChange={handleFileChange}
             disabled={uploading}
             className="hidden"

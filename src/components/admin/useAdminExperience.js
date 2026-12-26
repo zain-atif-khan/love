@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
-import { db, storage, isFirebaseConfigured } from '../../firebase/firebaseApp';
+import { supabase, isSupabaseConfigured } from '../../supabase/supabaseClient';
 import { buildDefaultExperienceConfig } from '../../config/experienceSchema';
+
+const BUCKET = import.meta.env.VITE_SUPABASE_STORAGE_BUCKET || 'love-media';
 
 export function useAdminExperience(experienceId = 'default') {
   const [draft, setDraft] = useState(() => buildDefaultExperienceConfig(experienceId));
@@ -16,28 +16,35 @@ export function useAdminExperience(experienceId = 'default') {
     let cancelled = false;
     async function load() {
       const fallback = buildDefaultExperienceConfig(experienceId);
-      if (!isFirebaseConfigured || !db) {
+      if (!isSupabaseConfigured || !supabase) {
         if (!cancelled) setDraft(fallback);
         return;
       }
       try {
-        const draftSnap = await getDoc(doc(db, 'experiences', experienceId, 'configuration', 'draft'));
-        const mainSnap = await getDoc(doc(db, 'experiences', experienceId, 'configuration', 'main'));
+        const [{ data: draftRow }, { data: expRow }] = await Promise.all([
+          supabase
+            .from('love_drafts')
+            .select('config, updated_at')
+            .eq('experience_id', experienceId)
+            .maybeSingle(),
+          supabase
+            .from('love_experiences')
+            .select('revision, config, updated_at')
+            .eq('id', experienceId)
+            .maybeSingle(),
+        ]);
+
         if (!cancelled) {
-          if (draftSnap.exists()) {
-            setDraft({ ...fallback, ...draftSnap.data() });
-          } else if (mainSnap.exists()) {
-            setDraft({ ...fallback, ...mainSnap.data() });
-          } else {
-            setDraft(fallback);
-          }
-          if (mainSnap.exists()) {
-            const m = mainSnap.data();
-            setPublishedMeta({
-              publishedAt: m.publishedAt || null,
-              revision: m.revision || 0,
-            });
-          }
+          const remoteCfg =
+            (draftRow?.config && Object.keys(draftRow.config).length > 0 && draftRow.config) ||
+            (expRow?.config && Object.keys(expRow.config).length > 0 && expRow.config) ||
+            null;
+
+          setDraft(remoteCfg ? { ...fallback, ...remoteCfg } : fallback);
+          setPublishedMeta({
+            publishedAt: expRow?.updated_at || null,
+            revision: expRow?.revision || 0,
+          });
           setDirty(false);
         }
       } catch {
@@ -93,16 +100,23 @@ export function useAdminExperience(experienceId = 'default') {
   }, []);
 
   const saveDraft = useCallback(async () => {
-    if (!isFirebaseConfigured || !db) {
-      setStatusMsg('Firebase is not configured.');
+    if (!isSupabaseConfigured || !supabase) {
+      setStatusMsg('Supabase is not configured.');
       return;
     }
     setSaving(true);
     try {
-      const payload = { ...draft, updatedAt: new Date().toISOString() };
-      await setDoc(doc(db, 'experiences', experienceId, 'configuration', 'draft'), payload, { merge: true });
+      const { error } = await supabase.from('love_drafts').upsert(
+        {
+          experience_id: experienceId,
+          config: draft,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'experience_id' }
+      );
+      if (error) throw error;
       setDirty(false);
-      setStatusMsg('Draft saved.');
+      setStatusMsg('Draft saved to Supabase.');
     } catch (err) {
       setStatusMsg(err?.message || 'Failed to save draft.');
     } finally {
@@ -111,68 +125,101 @@ export function useAdminExperience(experienceId = 'default') {
   }, [draft, experienceId]);
 
   const publishDraft = useCallback(async () => {
-    if (!isFirebaseConfigured || !db) {
-      setStatusMsg('Firebase is not configured.');
+    if (!isSupabaseConfigured || !supabase) {
+      setStatusMsg('Supabase is not configured.');
       return;
     }
     setSaving(true);
     try {
-      const nextRev = (publishedMeta.revision || 0) + 1;
+      const mediaIds = (draft.mediaLibrary || []).map((m) => m.id).filter(Boolean);
+      const resetHearts = Boolean(draft.world?.secretHearts?.resetVersion);
+
+      const { data: newRev, error } = await supabase.rpc('love_publish', {
+        p_experience: experienceId,
+        p_expected_revision: publishedMeta.revision || 0,
+        p_config: draft,
+        p_reset_hearts: resetHearts,
+        p_media_ids: mediaIds,
+      });
+
+      let finalRev = newRev;
+      if (error) {
+        // Fallback: direct authenticated upsert to love_experiences if RPC EXECUTE is restricted
+        const nextRev = (publishedMeta.revision || 0) + 1;
+        const { error: upErr } = await supabase
+          .from('love_experiences')
+          .upsert(
+            {
+              id: experienceId,
+              config: draft,
+              revision: nextRev,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: 'id' }
+          );
+        if (upErr) throw error;
+        finalRev = nextRev;
+      }
+
       const nowIso = new Date().toISOString();
-      const payload = {
-        ...draft,
-        publishedAt: nowIso,
-        revision: nextRev,
-      };
-      await setDoc(doc(db, 'experiences', experienceId, 'configuration', 'draft'), payload, { merge: true });
-      await setDoc(doc(db, 'experiences', experienceId, 'configuration', 'main'), payload, { merge: true });
-      setPublishedMeta({ publishedAt: nowIso, revision: nextRev });
+      setPublishedMeta({ publishedAt: nowIso, revision: finalRev ?? (publishedMeta.revision || 0) + 1 });
       setDirty(false);
-      setStatusMsg(`Published revision #${nextRev}.`);
+      setStatusMsg(`Published revision #${finalRev ?? (publishedMeta.revision || 0) + 1}.`);
     } catch (err) {
-      setStatusMsg(err?.message || 'Failed to publish.');
+      setStatusMsg(err?.message || 'Failed to publish to Supabase.');
     } finally {
       setSaving(false);
     }
   }, [draft, experienceId, publishedMeta.revision]);
 
   const uploadMedia = useCallback(
-    (category, file, onProgress) => {
-      if (!isFirebaseConfigured || !storage) {
-        return Promise.reject(new Error('Firebase Storage is not configured.'));
+    async (category, file, onProgress) => {
+      if (!isSupabaseConfigured || !supabase) {
+        throw new Error('Supabase is not configured.');
       }
-      const safeName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-      const storageRef = ref(storage, `experiences/${experienceId}/${category}/${safeName}`);
-      return new Promise((resolve, reject) => {
-        const task = uploadBytesResumable(storageRef, file);
-        task.on(
-          'state_changed',
-          (snap) => {
-            if (snap.totalBytes > 0) {
-              onProgress?.(Math.round((snap.bytesTransferred / snap.totalBytes) * 100));
-            }
-          },
-          reject,
-          async () => {
-            const url = await getDownloadURL(task.snapshot.ref);
-            const entry = {
-              id: `media-${Date.now()}`,
-              url,
-              name: file.name,
-              size: file.size,
-              type: file.type,
-              category,
-              uploadedAt: new Date().toISOString(),
-            };
-            setDraft((prev) => ({
-              ...prev,
-              mediaLibrary: [entry, ...(prev.mediaLibrary || [])],
-            }));
-            setDirty(true);
-            resolve(entry);
-          }
-        );
+      const mediaId = crypto.randomUUID ? crypto.randomUUID() : `media-${Date.now()}`;
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const storagePath = `${experienceId}/${category}/${mediaId}_${safeName}`;
+
+      onProgress?.(25);
+      const { error: uploadErr } = await supabase.storage
+        .from(BUCKET)
+        .upload(storagePath, file, { upsert: false, contentType: file.type });
+      if (uploadErr) throw uploadErr;
+
+      onProgress?.(75);
+      const { data: signedData } = await supabase.storage
+        .from(BUCKET)
+        .createSignedUrl(storagePath, 3600);
+
+      const url = signedData?.signedUrl || '';
+      await supabase.from('love_media').insert({
+        id: mediaId,
+        experience_id: experienceId,
+        category,
+        storage_path: storagePath,
+        file_name: file.name,
+        mime_type: file.type,
+        size_bytes: file.size,
       });
+
+      onProgress?.(100);
+      const entry = {
+        id: mediaId,
+        url,
+        storagePath,
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        category,
+        uploadedAt: new Date().toISOString(),
+      };
+      setDraft((prev) => ({
+        ...prev,
+        mediaLibrary: [entry, ...(prev.mediaLibrary || [])],
+      }));
+      setDirty(true);
+      return entry;
     },
     [experienceId]
   );

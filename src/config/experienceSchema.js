@@ -1,4 +1,5 @@
 import {
+  UNIVERSE_CONFIG,
   MEMORIES_CONFIG,
   MEMORY_ALBUM_CONFIG,
   SECRET_HEARTS_CONFIG,
@@ -38,9 +39,9 @@ export function buildDefaultExperienceConfig(experienceId = 'default') {
       recipientName: FINAL_PROPOSAL_CONFIG?.recipientName || 'My Love',
       partnerName: TWO_LIVES_CONFIG?.firstName || 'Me',
       coupleInitials: MEMORY_ALBUM_CONFIG?.coverInitials || 'A & M',
-      accessPasswords: ['26122006', '09122007'],
     },
     cinematic: {
+      universe: UNIVERSE_CONFIG,
       twoLives: TWO_LIVES_CONFIG,
       memories: MEMORIES_CONFIG,
       voiceConfession: VOICE_CONFESSION_CONFIG,

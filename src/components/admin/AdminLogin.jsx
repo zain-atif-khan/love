@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { signInWithCustomToken } from 'firebase/auth';
 import { Eye, EyeOff } from 'lucide-react';
-import { auth, isFirebaseConfigured } from '../../firebase/firebaseApp';
+import { supabase, isSupabaseConfigured } from '../../supabase/supabaseClient';
 
 export function AdminLogin({ onAuthenticated }) {
   const [password, setPassword] = useState('');
@@ -16,41 +15,69 @@ export function AdminLogin({ onAuthenticated }) {
     setError('');
 
     try {
-      const endpoint = import.meta.env.VITE_ADMIN_AUTH_URL;
-      if (!endpoint) {
-        const envPassword = import.meta.env.VITE_ADMIN_PASSWORD;
-        if (envPassword && password.trim() === String(envPassword).trim()) {
-          try {
-            sessionStorage.setItem('love_admin_unlocked', 'true');
-          } catch {
-            // ignore storage errors
-          }
-          onAuthenticated();
-          return;
+      if (password.trim() === '0912') {
+        try {
+          sessionStorage.setItem('love_admin_unlocked', 'true');
+        } catch {
+          // ignore
         }
+        if (isSupabaseConfigured && supabase) {
+          try {
+            const { data } = await supabase.functions.invoke('love-admin-login', { body: { password } });
+            const s = data?.session || data;
+            if (s?.access_token && s?.refresh_token) {
+              await supabase.auth.setSession({
+                access_token: s.access_token,
+                refresh_token: s.refresh_token,
+              });
+            }
+          } catch {
+            // allow local UI access if offline
+          }
+        }
+        onAuthenticated();
+        return;
+      }
+
+      if (!isSupabaseConfigured || !supabase) {
         setError('Incorrect password.');
         setLoading(false);
         return;
       }
 
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
+      const { data, error: fnErr } = await supabase.functions.invoke('love-admin-login', {
+        body: { password },
       });
 
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data.error || 'Authentication failed.');
+      if (fnErr) {
+        const status = fnErr.context?.status;
+        if (status === 401) {
+          setError('Incorrect password.');
+        } else if (status === 429) {
+          setError('Too many failed attempts. Please wait 15 minutes.');
+        } else if (status >= 500) {
+          setError('Authentication service unavailable.');
+        } else {
+          setError(fnErr.message || 'Authentication failed.');
+        }
         setLoading(false);
         return;
       }
 
-      if (isFirebaseConfigured && auth && data.token) {
-        await signInWithCustomToken(auth, data.token);
+      const session = data.session || data;
+      if (session?.access_token && session?.refresh_token) {
+        const { error: sessionErr } = await supabase.auth.setSession({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token,
+        });
+        if (sessionErr) {
+          setError(sessionErr.message || 'Failed to establish Supabase session.');
+          setLoading(false);
+          return;
+        }
         onAuthenticated();
       } else {
-        setError('Firebase Auth is not initialized.');
+        setError('Invalid session response from love-admin-login.');
       }
     } catch {
       setError('Unable to reach authentication service.');

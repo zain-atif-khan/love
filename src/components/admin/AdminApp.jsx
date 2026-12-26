@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { auth, isFirebaseConfigured } from '../../firebase/firebaseApp';
+import { supabase, isSupabaseConfigured } from '../../supabase/supabaseClient';
 import { AdminLogin } from './AdminLogin';
 import { useAdminExperience } from './useAdminExperience';
 import {
@@ -91,12 +90,14 @@ export function AdminApp() {
       return false;
     }
   });
-  const [authChecked, setAuthChecked] = useState(!isFirebaseConfigured || !auth);
+  const [authChecked, setAuthChecked] = useState(!isSupabaseConfigured || !supabase);
   const [selectedId, setSelectedId] = useState('world-album');
   const [viewport, setViewport] = useState('desktop'); // 'desktop' | 'mobile'
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [replayKey, setReplayKey] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [selectedAlbumKey, setSelectedAlbumKey] = useState('front-cover');
+  const [selectedQuizId, setSelectedQuizId] = useState(null);
 
   const {
     draft,
@@ -124,23 +125,16 @@ export function AdminApp() {
   }, []);
 
   useEffect(() => {
-    if (!isFirebaseConfigured || !auth) return undefined;
-    const unsub = onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        setIsAdmin(false);
-        setAuthChecked(true);
-        return;
-      }
-      try {
-        const tokenRes = await user.getIdTokenResult();
-        setIsAdmin(Boolean(tokenRes?.claims?.admin));
-      } catch {
-        setIsAdmin(false);
-      } finally {
-        setAuthChecked(true);
-      }
+    if (!isSupabaseConfigured || !supabase) return undefined;
+    supabase.auth.getSession().then(({ data }) => {
+      setIsAdmin(Boolean(data?.session));
+      setAuthChecked(true);
     });
-    return () => unsub();
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAdmin(Boolean(session));
+      setAuthChecked(true);
+    });
+    return () => sub?.subscription?.unsubscribe();
   }, []);
 
   const handleLogout = async () => {
@@ -149,7 +143,7 @@ export function AdminApp() {
     } catch {
       // ignore
     }
-    if (auth) await signOut(auth).catch(() => {});
+    if (supabase) await supabase.auth.signOut().catch(() => {});
     setIsAdmin(false);
   };
 
@@ -219,7 +213,13 @@ export function AdminApp() {
           />
         );
       case 'cin-universe':
-        return <StaticUniversePreview key={replayKey} config={draft.cinematic?.memories} />;
+        return (
+          <StaticUniversePreview
+            key={replayKey}
+            config={draft.cinematic?.memories}
+            universeConfig={draft.cinematic?.universe}
+          />
+        );
       case 'cin-twolives':
         return (
           <StaticCinematicPreview
@@ -256,9 +256,29 @@ export function AdminApp() {
       case 'world-places':
         return <FavouritePlaces key={replayKey} experienceId="admin-preview" />;
       case 'world-album':
-        return <StaticAlbumPreview key={replayKey} config={world.memoryAlbum} />;
+        return (
+          <StaticAlbumPreview
+            key={replayKey}
+            config={world.memoryAlbum}
+            selectedPageKey={selectedAlbumKey}
+            onSelectPage={(k) => {
+              setSelectedAlbumKey(k);
+              setInspectorOpen(true);
+            }}
+          />
+        );
       case 'world-quiz':
-        return <StaticQuizPreview key={replayKey} config={world.quiz} />;
+        return (
+          <StaticQuizPreview
+            key={replayKey}
+            config={world.quiz}
+            selectedQuestionId={selectedQuizId || world.quiz?.questions?.[0]?.id}
+            onSelectQuestion={(id) => {
+              setSelectedQuizId(id);
+              setInspectorOpen(true);
+            }}
+          />
+        );
       case 'world-likely':
         return <WhoIsMoreLikelyTo key={replayKey} config={world.whoIsMoreLikely} />;
       case 'world-openwhen':
@@ -266,9 +286,22 @@ export function AdminApp() {
       case 'world-reasons':
         return <ReasonsJar key={replayKey} experienceId="admin-preview" config={world.reasonsJar} />;
       case 'world-bucket':
-        return <OurFutureBucketList key={replayKey} experienceId="admin-preview" config={world.bucketList} />;
+        return (
+          <OurFutureBucketList
+            key={replayKey}
+            experienceId="admin-preview"
+            theme={{ burgundy: '#f498b0', gold: '#d4ac86', brown: '#e8d8d0' }}
+            config={world.bucketList}
+          />
+        );
       case 'world-dates':
-        return <OurSpecialDates key={replayKey} config={world.specialDates} />;
+        return (
+          <OurSpecialDates
+            key={replayKey}
+            theme={{ burgundy: '#f498b0', gold: '#d4ac86', brown: '#e8d8d0' }}
+            config={world.specialDates}
+          />
+        );
       case 'world-future':
         return <FutureLetter key={replayKey} config={world.futureLetter} />;
       case 'gen-personal':
@@ -428,14 +461,15 @@ export function AdminApp() {
           </main>
 
           {inspectorOpen && (
-            <aside className="w-80 shrink-0 overflow-y-auto border-l border-[#272727] bg-[#101010] p-5">
-              {activeItem.lockedParticle && (
-                <p className="mb-4 border border-[#272727] p-3 text-xs text-[#999999]">
-                  Fixed particle artwork.
-                </p>
-              )}
+            <aside key={selectedId} className="w-80 shrink-0 overflow-y-auto border-l border-[#272727] bg-[#101010] p-5">
               {selectedId.startsWith('cin-') && (
-                <CinematicEditor draft={draft} updateDraft={updateDraft} uploadMedia={uploadMedia} />
+                <CinematicEditor
+                  draft={draft}
+                  updateDraft={updateDraft}
+                  uploadMedia={uploadMedia}
+                  selectedId={selectedId}
+                  selectedLabel={activeItem.label}
+                />
               )}
               {selectedId.startsWith('world-') && (
                 <WorldEditor
@@ -443,6 +477,10 @@ export function AdminApp() {
                   updateDraft={updateDraft}
                   selectedId={selectedId}
                   uploadMedia={uploadMedia}
+                  selectedAlbumKey={selectedAlbumKey}
+                  onSelectAlbumKey={setSelectedAlbumKey}
+                  selectedQuizId={selectedQuizId}
+                  onSelectQuizId={setSelectedQuizId}
                   onUnfillHearts={() => setReplayKey((k) => k + 1)}
                 />
               )}

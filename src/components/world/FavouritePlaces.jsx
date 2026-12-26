@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { FAVOURITE_PLACES_CONFIG } from '../../config/memoriesConfig';
 
 export function FavouritePlaces({
-  theme,
+  theme = { burgundy: '#f498b0', gold: '#d4ac86', brown: '#e8d8d0' },
   config = FAVOURITE_PLACES_CONFIG,
   onBack,
 }) {

@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { db, isFirebaseConfigured } from '../firebase/firebaseApp';
+import { supabase, isSupabaseConfigured } from '../supabase/supabaseClient';
 import { buildDefaultExperienceConfig } from '../config/experienceSchema';
 
 const ExperienceContext = createContext(null);
@@ -29,19 +28,23 @@ export function ExperienceProvider({ experienceId = 'default', children }) {
       return undefined;
     }
 
-    if (!isFirebaseConfigured || !db) {
+    if (!isSupabaseConfigured || !supabase) {
       setConfig(defaultConfig);
       setSource('local');
       return undefined;
     }
 
-    async function loadFromFirestore() {
+    async function loadFromSupabase() {
       setLoading(true);
       try {
-        const configRef = doc(db, 'experiences', experienceId, 'configuration', 'main');
-        const snap = await getDoc(configRef);
-        if (!cancelled && snap.exists()) {
-          const remote = snap.data();
+        const { data: expRow } = await supabase
+          .from('love_experiences')
+          .select('revision, config')
+          .eq('id', experienceId)
+          .maybeSingle();
+
+        const remote = expRow?.config;
+        if (!cancelled && remote && Object.keys(remote).length > 0) {
           const merged = {
             ...defaultConfig,
             ...remote,
@@ -52,13 +55,12 @@ export function ExperienceProvider({ experienceId = 'default', children }) {
           };
           experienceCache.set(experienceId, merged);
           setConfig(merged);
-          setSource('firestore');
+          setSource('supabase');
         } else if (!cancelled) {
           setConfig(defaultConfig);
           setSource('local');
         }
       } catch {
-        // Graceful fallback to local sample configuration on network/auth/permission errors
         if (!cancelled) {
           setConfig(defaultConfig);
           setSource('local');
@@ -68,7 +70,7 @@ export function ExperienceProvider({ experienceId = 'default', children }) {
       }
     }
 
-    loadFromFirestore();
+    loadFromSupabase();
     return () => {
       cancelled = true;
     };
@@ -80,7 +82,7 @@ export function ExperienceProvider({ experienceId = 'default', children }) {
       config,
       loading,
       source,
-      isFirebaseConfigured,
+      isSupabaseConfigured,
     }),
     [experienceId, config, loading, source]
   );
@@ -100,23 +102,8 @@ export function useExperience() {
       config: buildDefaultExperienceConfig('default'),
       loading: false,
       source: 'local',
-      isFirebaseConfigured,
+      isSupabaseConfigured,
     };
   }
   return ctx;
-}
-
-/**
- * Intentional one-time seed utility for future admin/CLI use.
- * Never called automatically on app startup.
- */
-export async function seedExperienceToFirestore(experienceId = 'default') {
-  if (!isFirebaseConfigured || !db) {
-    throw new Error('Firebase is not configured.');
-  }
-  const payload = buildDefaultExperienceConfig(experienceId);
-  const configRef = doc(db, 'experiences', experienceId, 'configuration', 'main');
-  await setDoc(configRef, payload, { merge: true });
-  experienceCache.set(experienceId, payload);
-  return payload;
 }

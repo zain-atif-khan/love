@@ -12,7 +12,7 @@ function formatTime(sec) {
 
 export function SoundtrackOfUs({
   experienceId,
-  theme,
+  theme = { burgundy: '#f498b0', gold: '#d4ac86', brown: '#e8d8d0' },
   config = SOUNDTRACK_CONFIG,
   onSelectSong,
   onBack,

@@ -2,6 +2,19 @@ import React, { useState } from 'react';
 import { FIXED_PARTICLE_ELEMENTS } from '../../config/experienceSchema';
 import { MediaPicker } from './MediaPicker';
 
+function normalizeSmartDate(raw) {
+  const s = String(raw || '').trim();
+  const digits = s.replace(/\D/g, '');
+  if (digits.length === 8) {
+    // Detect DDMMYYYY vs YYYYMMDD
+    if (Number(digits.slice(0, 4)) >= 1900 && Number(digits.slice(0, 4)) <= 2100) {
+      return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
+    }
+    return `${digits.slice(4, 8)}-${digits.slice(2, 4)}-${digits.slice(0, 2)}`;
+  }
+  return raw;
+}
+
 function Field({ label, value, onChange, multiline = false, type = 'text', hint }) {
   return (
     <label className="block space-y-1.5">
@@ -127,12 +140,12 @@ export function PersonalInfoEditor({ draft, updateDraft }) {
   );
 }
 
-export function CinematicEditor({ draft, updateDraft, uploadMedia }) {
+export function CinematicEditor({ draft, updateDraft, uploadMedia, selectedId, selectedLabel }) {
   const cinematic = draft.cinematic || {};
   const voice = cinematic.voiceConfession || {};
   const proposal = cinematic.finalProposal || {};
-  const memoriesCfg = cinematic.memories || {};
-  const memories = memoriesCfg.memories || [];
+  const memoriesCfg = cinematic.memories;
+  const memories = Array.isArray(memoriesCfg) ? memoriesCfg : memoriesCfg?.memories || [];
 
   const updateVoice = (k, v) =>
     updateDraft((p) => ({
@@ -148,13 +161,14 @@ export function CinematicEditor({ draft, updateDraft, uploadMedia }) {
 
   const updateMemory = (idx, key, val) =>
     updateDraft((p) => {
-      const list = [...(p.cinematic?.memories?.memories || [])];
+      const prevMems = p.cinematic?.memories;
+      const list = [...(Array.isArray(prevMems) ? prevMems : prevMems?.memories || [])];
       list[idx] = { ...list[idx], [key]: val };
       return {
         ...p,
         cinematic: {
           ...p.cinematic,
-          memories: { ...(p.cinematic?.memories || {}), memories: list },
+          memories: Array.isArray(prevMems) ? list : { ...(prevMems || {}), memories: list },
         },
       };
     });
@@ -170,56 +184,78 @@ export function CinematicEditor({ draft, updateDraft, uploadMedia }) {
   };
 
   return (
-    <div className="space-y-8">
-      <h2 className="m-0 text-2xl font-normal text-[#f498b0]" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
-        Cinematic Experience
+    <div className="space-y-6">
+      <h2 className="m-0 text-xl font-normal text-[#f498b0]" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
+        {selectedLabel || 'Section Editor'}
       </h2>
 
-      <div className="space-y-4 border border-white/10 p-5">
-        <h3 className="m-0 text-sm tracking-wider uppercase text-white/80">Section 7 — Universe of Memories</h3>
-        {memories.map((mem, idx) => (
-          <div key={mem.id || idx} className="space-y-2 border-t border-white/10 pt-3">
-            <span className="block text-xs text-[#f498b0]">Memory #{idx + 1}</span>
-            <MediaPicker
-              type="image"
-              category="memories"
-              activeUrl={mem.imageUrl}
-              mediaLibrary={draft.mediaLibrary || []}
-              uploadMedia={uploadMedia}
-              onSelect={(url) => updateMemory(idx, 'imageUrl', url)}
-            />
-            <Field label="Title" value={mem.title} onChange={(v) => updateMemory(idx, 'title', v)} />
-            <Field label="Date" value={mem.date} onChange={(v) => updateMemory(idx, 'date', v)} />
-            <Field label="Location" value={mem.location} onChange={(v) => updateMemory(idx, 'location', v)} />
-            <Field label="Description" value={mem.description} onChange={(v) => updateMemory(idx, 'description', v)} multiline />
-          </div>
-        ))}
-      </div>
+      {selectedId === 'cin-universe' && (
+        <div className="space-y-4">
+          {memories.map((mem, idx) => (
+            <div key={mem.id || idx} className="space-y-2 border-t border-white/10 pt-3">
+              <span className="block text-xs text-[#f498b0]">Memory #{idx + 1}</span>
+              {mem.imageUrl && (
+                <img src={mem.imageUrl} alt={mem.title || ''} className="h-24 w-full object-cover border border-[#272727]" />
+              )}
+              <MediaPicker
+                type="image"
+                category="memories"
+                activeUrl={mem.imageUrl}
+                mediaLibrary={draft.mediaLibrary || []}
+                uploadMedia={uploadMedia}
+                onSelect={(url) => updateMemory(idx, 'imageUrl', url)}
+              />
+              <Field label="Title" value={mem.title} onChange={(v) => updateMemory(idx, 'title', v)} />
+              <Field label="Date" value={mem.date} onChange={(v) => updateMemory(idx, 'date', v)} />
+              <Field label="Location" value={mem.location} onChange={(v) => updateMemory(idx, 'location', v)} />
+              <Field label="Description" value={mem.description} onChange={(v) => updateMemory(idx, 'description', v)} multiline />
+            </div>
+          ))}
+        </div>
+      )}
 
-      <div className="space-y-4 border border-white/10 p-5">
-        <h3 className="m-0 text-sm tracking-wider uppercase text-white/80">Section 9 — Voice Confession</h3>
-        <Field label="Heading" value={voice.heading} onChange={(v) => updateVoice('heading', v)} />
-        <Field label="Supporting Text" value={voice.subtitle} onChange={(v) => updateVoice('subtitle', v)} />
-        <MediaPicker
-          type="audio"
-          category="voice-messages"
-          activeUrl={voice.audioUrl}
-          mediaLibrary={draft.mediaLibrary || []}
-          uploadMedia={uploadMedia}
-          onSelect={(url) => updateVoice('audioUrl', url)}
-        />
-      </div>
+      {selectedId === 'cin-voice' && (
+        <div className="space-y-4">
+          <Field
+            label="Opening Lines"
+            value={(voice.openingLines || []).join('\n')}
+            onChange={(v) => updateVoice('openingLines', v.split('\n'))}
+            multiline
+          />
+          <Field
+            label="Closing Lines"
+            value={(voice.closingLines || []).join('\n')}
+            onChange={(v) => updateVoice('closingLines', v.split('\n'))}
+            multiline
+          />
+          <MediaPicker
+            type="audio"
+            category="voice-messages"
+            activeUrl={voice.audioUrl}
+            mediaLibrary={draft.mediaLibrary || []}
+            uploadMedia={uploadMedia}
+            onSelect={(url) => updateVoice('audioUrl', url)}
+          />
+        </div>
+      )}
 
-      <div className="space-y-4 border border-white/10 p-5">
-        <h3 className="m-0 text-sm tracking-wider uppercase text-white/80">Section 10 — Final Proposal</h3>
-        <Field label="Introductory Message" value={proposal.introMessage} onChange={(v) => updateProposal('introMessage', v)} multiline />
-        <Field label="Proposal Question" value={proposal.question} onChange={(v) => updateProposal('question', v)} />
-      </div>
+      {selectedId === 'cin-final' && (
+        <div className="space-y-4">
+          <Field label="Introductory Message" value={proposal.introMessage} onChange={(v) => updateProposal('introMessage', v)} multiline />
+          <Field label="Proposal Question" value={proposal.question} onChange={(v) => updateProposal('question', v)} />
+        </div>
+      )}
+
+      {!['cin-universe', 'cin-voice', 'cin-final'].includes(selectedId) && (
+        <p className="border border-[#272727] p-3 text-xs text-[#999999]">
+          This section contains fixed particle artwork.
+        </p>
+      )}
     </div>
   );
 }
 
-export function WorldEditor({ draft, updateDraft, selectedId, onUnfillHearts, uploadMedia }) {
+export function WorldEditor({ draft, updateDraft, selectedId, onUnfillHearts, uploadMedia, selectedAlbumKey, onSelectAlbumKey, selectedQuizId, onSelectQuizId }) {
   const world = draft.world || {};
   const tab =
     selectedId === 'world-home'
@@ -567,33 +603,210 @@ export function WorldEditor({ draft, updateDraft, selectedId, onUnfillHearts, up
         </div>
       )}
 
-      {tab === 'album' && (
-        <div className="space-y-4">
-          <Field
-            label="Cover Title"
-            value={world.memoryAlbum?.coverTitle}
-            onChange={(v) =>
-              updateDraft((p) => ({
-                ...p,
-                world: { ...p.world, memoryAlbum: { ...p.world?.memoryAlbum, coverTitle: v } },
-              }))
-            }
-          />
-          <Field
-            label="Cover Subtitle"
-            value={world.memoryAlbum?.coverSubtitle}
-            onChange={(v) =>
-              updateDraft((p) => ({
-                ...p,
-                world: { ...p.world, memoryAlbum: { ...p.world?.memoryAlbum, coverSubtitle: v } },
-              }))
-            }
-          />
-          <p className="text-xs text-white/55">
-            Configured Album Pages: {(world.memoryAlbum?.pages || []).length}
-          </p>
-        </div>
-      )}
+      {tab === 'album' && (() => {
+        const album = world.memoryAlbum || {};
+        const pages = album.pages || [];
+        const activeKey = selectedAlbumKey || 'front-cover';
+        const pageIdx = pages.findIndex((p) => p.id === activeKey);
+        const activePage = pageIdx >= 0 ? pages[pageIdx] : null;
+
+        const updateAlbum = (patch) =>
+          updateDraft((p) => ({
+            ...p,
+            world: { ...p.world, memoryAlbum: { ...p.world?.memoryAlbum, ...patch } },
+          }));
+
+        const updatePage = (idx, patch) => {
+          const next = [...pages];
+          next[idx] = { ...next[idx], ...patch };
+          updateAlbum({ pages: next });
+        };
+
+        return (
+          <div className="space-y-4">
+            <Field label="Album Heading" value={album.heading} onChange={(v) => updateAlbum({ heading: v })} />
+            <Field label="Album Subtitle" value={album.subtitle} onChange={(v) => updateAlbum({ subtitle: v })} />
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] uppercase text-white/55">Pages ({pages.length})</span>
+              <button
+                type="button"
+                onClick={() => {
+                  const newPage = {
+                    id: `page-${Date.now()}`,
+                    layout: 'A',
+                    title: 'New Memory Page',
+                    date: '',
+                    location: '',
+                    caption: '',
+                    photos: [{ src: '/universe/5910735.jpg', alt: '', caption: '' }],
+                  };
+                  updateAlbum({ pages: [...pages, newPage] });
+                  onSelectAlbumKey?.(newPage.id);
+                }}
+                className="cursor-pointer border border-[#f498b0]/60 bg-transparent px-3 py-1 text-[11px] uppercase text-[#f498b0]"
+              >
+                + Add Page
+              </button>
+            </div>
+
+            {/* Scrollable Album Structure List */}
+            <div className="max-h-44 space-y-1 overflow-y-auto border border-[#272727] p-2">
+              <button
+                type="button"
+                onClick={() => onSelectAlbumKey?.('front-cover')}
+                className={`block w-full cursor-pointer border-0 bg-transparent px-2 py-1 text-left text-xs ${
+                  activeKey === 'front-cover' ? 'text-[#f498b0]' : 'text-white/70 hover:text-white'
+                }`}
+              >
+                Front Cover — {album.coverTitle || 'Our Favourite Little Moments'}
+              </button>
+              {pages.map((pg, idx) => (
+                <button
+                  key={pg.id}
+                  type="button"
+                  onClick={() => onSelectAlbumKey?.(pg.id)}
+                  className={`flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-2 py-1 text-left text-xs ${
+                    activeKey === pg.id ? 'text-[#f498b0]' : 'text-white/70 hover:text-white'
+                  }`}
+                >
+                  {pg.photos?.[0]?.src && (
+                    <img src={pg.photos[0].src} alt="" className="h-5 w-5 shrink-0 object-cover" />
+                  )}
+                  <span className="truncate">
+                    {String(idx + 1).padStart(2, '0')} · {pg.title || 'Untitled'}
+                  </span>
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => onSelectAlbumKey?.('back-cover')}
+                className={`block w-full cursor-pointer border-0 bg-transparent px-2 py-1 text-left text-xs ${
+                  activeKey === 'back-cover' ? 'text-[#f498b0]' : 'text-white/70 hover:text-white'
+                }`}
+              >
+                Back Cover — {album.signature || 'Forever yours'}
+              </button>
+            </div>
+
+            {activeKey === 'front-cover' && (
+              <div className="space-y-3 border-t border-white/10 pt-3">
+                <p className="m-0 text-xs uppercase text-[#f498b0]">Front Cover</p>
+                <Field label="Cover Title" value={album.coverTitle} onChange={(v) => updateAlbum({ coverTitle: v })} />
+                <Field label="Cover Subtitle" value={album.coverSubtitle} onChange={(v) => updateAlbum({ coverSubtitle: v })} />
+                <Field label="Cover Initials" value={album.coverInitials} onChange={(v) => updateAlbum({ coverInitials: v })} />
+              </div>
+            )}
+
+            {activeKey === 'back-cover' && (
+              <div className="space-y-3 border-t border-white/10 pt-3">
+                <p className="m-0 text-xs uppercase text-[#f498b0]">Back Cover & Closing</p>
+                <Field
+                  label="Closing Lines"
+                  value={(album.closingLines || []).join('\n')}
+                  onChange={(v) => updateAlbum({ closingLines: v.split('\n') })}
+                  multiline
+                />
+                <Field label="Signature" value={album.signature} onChange={(v) => updateAlbum({ signature: v })} />
+              </div>
+            )}
+
+            {activePage && (
+              <div className="space-y-3 border-t border-white/10 pt-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs uppercase text-[#f498b0]">Page {pageIdx + 1}</span>
+                  <div className="flex gap-2 text-[11px]">
+                    {pageIdx > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = [...pages];
+                          [next[pageIdx - 1], next[pageIdx]] = [next[pageIdx], next[pageIdx - 1]];
+                          updateAlbum({ pages: next });
+                        }}
+                        className="cursor-pointer border-0 bg-transparent text-white/70 hover:text-white"
+                      >
+                        Up
+                      </button>
+                    )}
+                    {pageIdx < pages.length - 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = [...pages];
+                          [next[pageIdx + 1], next[pageIdx]] = [next[pageIdx], next[pageIdx + 1]];
+                          updateAlbum({ pages: next });
+                        }}
+                        className="cursor-pointer border-0 bg-transparent text-white/70 hover:text-white"
+                      >
+                        Down
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const copy = { ...activePage, id: `page-${Date.now()}` };
+                        const next = [...pages];
+                        next.splice(pageIdx + 1, 0, copy);
+                        updateAlbum({ pages: next });
+                        onSelectAlbumKey?.(copy.id);
+                      }}
+                      className="cursor-pointer border-0 bg-transparent text-white/70 hover:text-white"
+                    >
+                      Duplicate
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!window.confirm('Remove this album page?')) return;
+                        updateAlbum({ pages: pages.filter((_, i) => i !== pageIdx) });
+                        onSelectAlbumKey?.('front-cover');
+                      }}
+                      className="cursor-pointer border-0 bg-transparent text-[#f498b0]/80 hover:text-[#f498b0]"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+
+                <Field label="Title" value={activePage.title} onChange={(v) => updatePage(pageIdx, { title: v })} />
+                <Field label="Date" value={activePage.date} onChange={(v) => updatePage(pageIdx, { date: v })} />
+                <Field label="Location" value={activePage.location} onChange={(v) => updatePage(pageIdx, { location: v })} />
+                <Field label="Handwritten Message" value={activePage.caption} onChange={(v) => updatePage(pageIdx, { caption: v })} multiline />
+                <Field label="Hidden Note" value={activePage.hiddenNote} onChange={(v) => updatePage(pageIdx, { hiddenNote: v })} multiline />
+
+                {(activePage.photos || []).map((ph, pIdx) => (
+                  <div key={pIdx} className="space-y-2 border-t border-white/10 pt-2">
+                    <span className="block text-[11px] text-white/60">Photo #{pIdx + 1}</span>
+                    {ph.src && <img src={ph.src} alt={ph.alt || ''} className="h-20 w-full object-cover border border-[#272727]" />}
+                    <MediaPicker
+                      type="image"
+                      category="album"
+                      activeUrl={ph.src}
+                      mediaLibrary={draft.mediaLibrary || []}
+                      uploadMedia={uploadMedia}
+                      onSelect={(url) => {
+                        const nextPhotos = [...(activePage.photos || [])];
+                        nextPhotos[pIdx] = { ...nextPhotos[pIdx], src: url };
+                        updatePage(pageIdx, { photos: nextPhotos });
+                      }}
+                    />
+                    <Field
+                      label="Photo Caption"
+                      value={ph.caption}
+                      onChange={(v) => {
+                        const nextPhotos = [...(activePage.photos || [])];
+                        nextPhotos[pIdx] = { ...nextPhotos[pIdx], caption: v };
+                        updatePage(pageIdx, { photos: nextPhotos });
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {tab === 'reasons' && (
         <div className="space-y-4">
@@ -614,23 +827,145 @@ export function WorldEditor({ draft, updateDraft, selectedId, onUnfillHearts, up
         </div>
       )}
 
-      {tab === 'quiz' && (
-        <div className="space-y-4">
-          <Field
-            label="Quiz Heading"
-            value={world.quiz?.heading}
-            onChange={(v) =>
-              updateDraft((p) => ({
-                ...p,
-                world: { ...p.world, quiz: { ...p.world?.quiz, heading: v } },
-              }))
-            }
-          />
-          <p className="text-xs text-white/55">
-            Configured Questions: {(world.quiz?.questions || []).length}
-          </p>
-        </div>
-      )}
+      {tab === 'quiz' && (() => {
+        const quiz = world.quiz || {};
+        const questions = quiz.questions || [];
+        const qIdx = Math.max(0, questions.findIndex((q) => q.id === (selectedQuizId || questions[0]?.id)));
+        const activeQ = questions[qIdx];
+
+        const updateQuiz = (patch) =>
+          updateDraft((p) => ({
+            ...p,
+            world: { ...p.world, quiz: { ...p.world?.quiz, ...patch } },
+          }));
+
+        const updateQuestion = (idx, patch) => {
+          const next = [...questions];
+          next[idx] = { ...next[idx], ...patch };
+          updateQuiz({ questions: next });
+        };
+
+        return (
+          <div className="space-y-4">
+            <Field label="Quiz Heading" value={quiz.heading} onChange={(v) => updateQuiz({ heading: v })} />
+            <Field label="Subtitle" value={quiz.subtitle} onChange={(v) => updateQuiz({ subtitle: v })} />
+            <Field label="Reassurance" value={quiz.reassurance} onChange={(v) => updateQuiz({ reassurance: v })} />
+
+            <button
+              type="button"
+              onClick={() => {
+                const newQ = {
+                  id: `q-${Date.now()}`,
+                  question: 'New question?',
+                  options: [
+                    { id: 'a', label: 'Option A' },
+                    { id: 'b', label: 'Option B' },
+                  ],
+                  correctId: 'a',
+                  correctReaction: 'You know me so well.',
+                  wrongReaction: 'Close enough!',
+                };
+                updateQuiz({ questions: [...questions, newQ] });
+                onSelectQuizId?.(newQ.id);
+              }}
+              className="cursor-pointer border border-[#f498b0]/60 bg-transparent px-3 py-1 text-[11px] uppercase text-[#f498b0]"
+            >
+              + Add Question
+            </button>
+
+            {activeQ && (
+              <div className="space-y-3 border-t border-white/10 pt-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs uppercase text-[#f498b0]">Question {qIdx + 1} of {questions.length}</span>
+                  <div className="flex gap-2 text-[11px]">
+                    {qIdx > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = [...questions];
+                          [next[qIdx - 1], next[qIdx]] = [next[qIdx], next[qIdx - 1]];
+                          updateQuiz({ questions: next });
+                        }}
+                        className="cursor-pointer border-0 bg-transparent text-white/70 hover:text-white"
+                      >
+                        Up
+                      </button>
+                    )}
+                    {qIdx < questions.length - 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = [...questions];
+                          [next[qIdx + 1], next[qIdx]] = [next[qIdx], next[qIdx + 1]];
+                          updateQuiz({ questions: next });
+                        }}
+                        className="cursor-pointer border-0 bg-transparent text-white/70 hover:text-white"
+                      >
+                        Down
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const copy = { ...activeQ, id: `q-${Date.now()}` };
+                        const next = [...questions];
+                        next.splice(qIdx + 1, 0, copy);
+                        updateQuiz({ questions: next });
+                        onSelectQuizId?.(copy.id);
+                      }}
+                      className="cursor-pointer border-0 bg-transparent text-white/70 hover:text-white"
+                    >
+                      Duplicate
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!window.confirm('Remove this question?')) return;
+                        const next = questions.filter((_, i) => i !== qIdx);
+                        updateQuiz({ questions: next });
+                        onSelectQuizId?.(next[0]?.id || null);
+                      }}
+                      className="cursor-pointer border-0 bg-transparent text-[#f498b0]/80 hover:text-[#f498b0]"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+
+                <Field label="Question" value={activeQ.question} onChange={(v) => updateQuestion(qIdx, { question: v })} multiline />
+
+                <div className="space-y-2">
+                  <span className="block text-xs uppercase text-white/65">Answers (select correct)</span>
+                  {(activeQ.options || []).map((opt, oIdx) => (
+                    <div key={opt.id} className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name={`correct-${activeQ.id}`}
+                        checked={activeQ.correctId === opt.id}
+                        onChange={() => updateQuestion(qIdx, { correctId: opt.id })}
+                        className="accent-[#f498b0]"
+                      />
+                      <input
+                        type="text"
+                        value={opt.label}
+                        onChange={(e) => {
+                          const nextOpts = [...(activeQ.options || [])];
+                          nextOpts[oIdx] = { ...nextOpts[oIdx], label: e.target.value };
+                          updateQuestion(qIdx, { options: nextOpts });
+                        }}
+                        className="flex-1 border border-white/15 bg-black px-2.5 py-1.5 text-xs text-white focus:border-[#f498b0] focus:outline-none"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <Field label="Correct Reaction" value={activeQ.correctReaction} onChange={(v) => updateQuestion(qIdx, { correctReaction: v })} multiline />
+                <Field label="Wrong Reaction" value={activeQ.wrongReaction} onChange={(v) => updateQuestion(qIdx, { wrongReaction: v })} multiline />
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {tab === 'bucket' && (
         <div className="space-y-4">
@@ -753,11 +1088,11 @@ export function WorldEditor({ draft, updateDraft, selectedId, onUnfillHearts, up
               />
               <Field
                 label="Date (YYYY-MM-DD)"
-                value={d.date}
+                value={String(d.date || '').slice(0, 10)}
                 onChange={(v) =>
                   updateDraft((p) => {
                     const list = [...(p.world?.specialDates?.dates || [])];
-                    list[idx] = { ...list[idx], date: v };
+                    list[idx] = { ...list[idx], date: normalizeSmartDate(v) };
                     return { ...p, world: { ...p.world, specialDates: { ...p.world?.specialDates, dates: list } } };
                   })
                 }

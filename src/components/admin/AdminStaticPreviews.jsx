@@ -3,21 +3,26 @@ import { MemoryAlbumCover } from '../memory-album/MemoryAlbumCover';
 import { MemoryAlbumPage } from '../memory-album/MemoryAlbumPage';
 import { buildAlbumPages } from '../memory-album/memoryAlbumHelpers';
 
-export function StaticUniversePreview({ config }) {
-  const memories = config?.memories || [];
+export function StaticUniversePreview({ config, universeConfig }) {
+  const memories = Array.isArray(config) ? config : config?.memories || [];
+  const openingLines = universeConfig?.openingLines || [
+    'Of all the moments in my life,',
+    "these are the ones I'd live again.",
+  ];
+  const closingLine = universeConfig?.closingLine || 'Every little moment led me to you.';
   return (
     <div className="min-h-screen w-full bg-black px-6 py-12 text-white">
       <div className="mx-auto max-w-3xl space-y-12">
         <header className="text-center">
-          <h2
-            className="m-0 text-3xl italic sm:text-4xl"
-            style={{ color: '#f498b0', fontFamily: "'Cormorant Garamond', Georgia, serif" }}
-          >
-            {config?.openingHeading || 'Universe of Memories'}
-          </h2>
-          {config?.openingSubtitle && (
-            <p className="mt-2 text-sm text-white/65">{config.openingSubtitle}</p>
-          )}
+          {openingLines.map((line, i) => (
+            <h2
+              key={i}
+              className="m-0 text-3xl italic sm:text-4xl"
+              style={{ color: '#f498b0', fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+            >
+              {line}
+            </h2>
+          ))}
         </header>
 
         <div className="space-y-10">
@@ -54,7 +59,7 @@ export function StaticUniversePreview({ config }) {
             className="m-0 text-xl italic text-[#f498b0]"
             style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
           >
-            {config?.closingMessage || 'Every star in our sky is a memory with you.'}
+            {closingLine}
           </p>
         </footer>
       </div>
@@ -62,7 +67,7 @@ export function StaticUniversePreview({ config }) {
   );
 }
 
-export function StaticAlbumPreview({ config }) {
+export function StaticAlbumPreview({ config, selectedPageKey, onSelectPage }) {
   const pages = buildAlbumPages(config || {});
   return (
     <div className="min-h-screen w-full bg-black px-6 py-10 text-white">
@@ -78,7 +83,12 @@ export function StaticAlbumPreview({ config }) {
         </header>
 
         <div className="grid gap-8 sm:grid-cols-2">
-          <div className="h-[515px] w-[360px] max-w-full overflow-hidden shadow-2xl">
+          <div
+            onClick={() => onSelectPage?.('front-cover')}
+            className={`h-[515px] w-[360px] max-w-full cursor-pointer overflow-hidden shadow-2xl ${
+              selectedPageKey === 'front-cover' ? 'ring-2 ring-[#f498b0]' : ''
+            }`}
+          >
             <MemoryAlbumCover
               variant="front"
               title={config?.coverTitle}
@@ -87,13 +97,27 @@ export function StaticAlbumPreview({ config }) {
             />
           </div>
 
-          {pages.map((page) => (
-            <div key={page.id} className="h-[515px] w-[360px] max-w-full overflow-hidden shadow-2xl">
-              <MemoryAlbumPage page={page} />
-            </div>
-          ))}
+          {pages.map((page) => {
+            const key = page.isClosing ? 'back-cover' : page.id;
+            return (
+              <div
+                key={page.id}
+                onClick={() => onSelectPage?.(key)}
+                className={`h-[515px] w-[360px] max-w-full cursor-pointer overflow-hidden shadow-2xl ${
+                  selectedPageKey === key ? 'ring-2 ring-[#f498b0]' : ''
+                }`}
+              >
+                <MemoryAlbumPage page={page} />
+              </div>
+            );
+          })}
 
-          <div className="h-[515px] w-[360px] max-w-full overflow-hidden shadow-2xl">
+          <div
+            onClick={() => onSelectPage?.('back-cover')}
+            className={`h-[515px] w-[360px] max-w-full cursor-pointer overflow-hidden shadow-2xl ${
+              selectedPageKey === 'back-cover' ? 'ring-2 ring-[#f498b0]' : ''
+            }`}
+          >
             <MemoryAlbumCover variant="back" initials={config?.coverInitials} />
           </div>
         </div>
@@ -102,7 +126,7 @@ export function StaticAlbumPreview({ config }) {
   );
 }
 
-export function StaticQuizPreview({ config }) {
+export function StaticQuizPreview({ config, selectedQuestionId, onSelectQuestion }) {
   const questions = config?.questions || [];
   return (
     <div className="min-h-screen w-full bg-black px-6 py-10 text-white">
@@ -120,7 +144,10 @@ export function StaticQuizPreview({ config }) {
         {questions.map((q, idx) => (
           <div
             key={q.id || idx}
-            className="px-7 py-8 sm:px-12 sm:py-10"
+            onClick={() => onSelectQuestion?.(q.id)}
+            className={`cursor-pointer px-7 py-8 sm:px-12 sm:py-10 ${
+              selectedQuestionId === q.id ? 'ring-2 ring-[#f498b0]' : ''
+            }`}
             style={{
               backgroundImage: "url('/aged_parchment.jpg')",
               backgroundSize: '100% 100%',
