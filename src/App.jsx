@@ -61,6 +61,7 @@ function ProposalApp() {
   const [isPortrait, setIsPortrait] = useState(() => checkIsPortrait());
 
   // Session-level persistent flag: Orientation intro must ONLY appear ONCE
+  const [hasCompletedOrientation, setHasCompletedOrientation] = useState(() => !checkIsMobile() || !checkIsPortrait());
   const [orientationBypassed, setOrientationBypassed] = useState(false);
 
   // Stages:
